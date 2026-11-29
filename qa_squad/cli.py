@@ -1,6 +1,8 @@
 import argparse
 import logging
 
+from qa_squad.config import load_config
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="qa-squad")
@@ -19,10 +21,10 @@ def main() -> None:
     p_eval = sub.add_parser("eval")
     eval_sub = p_eval.add_subparsers(dest="target", required=True)
     e_cls = eval_sub.add_parser("classifier")
-    e_cls.add_argument("--mode", choices=["full", "baseline", "tfidf", "small"], default="full")
+    e_cls.add_argument("--mode", choices=["full", "baseline", "tfidf"], default="full")
     e_cls.add_argument("--limit", type=int)
     e_search = eval_sub.add_parser("search")
-    e_search.add_argument("--retriever", choices=["bm25", "vector_raw", "vector_norm", "hybrid", "github"], default="hybrid")
+    e_search.add_argument("--retriever", choices=["bm25", "vector_raw", "vector_norm", "hybrid"], default="hybrid")
     e_search.add_argument("--limit", type=int)
     e_judge = eval_sub.add_parser("judge")
     e_judge.add_argument("--limit", type=int)
@@ -32,4 +34,8 @@ def main() -> None:
         level=logging.DEBUG if args.verbose else logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+    try:
+        config = load_config()
+    except (FileNotFoundError, ValueError) as e:
+        parser.exit(2, f"config error: {e}\n")
     parser.exit(1, f"{args.command}: not implemented\n")

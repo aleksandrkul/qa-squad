@@ -1,0 +1,43 @@
+repo: directus/directus
+
+models:
+  main: "gpt-4o"                    # normalizer, classifier, judge
+  cheap: "gpt-4o-mini"              # normalizing the index, drafting label descriptions
+  embeddings: "text-embedding-3-small"
+
+data:
+  issue_type_label: Bug                    # only issues with this label are used
+  since: "2023-01-01"                      # corpus start date
+  example_pool_share: 0.3                  # oldest 30% → examples/descriptions, newest 70% → eval
+
+# Severity, ordered low → high. Order matters for "off by one" metrics.
+impact_labels:
+  - name: Low Impact
+    description: ""                        # filled by `init` draft, reviewed by a human
+  - name: Med Impact
+    description: ""
+  - name: High Impact
+    description: ""
+
+# Product area. Start coarse; add second-level areas later if time allows.
+area_labels:
+  - name: Studio
+    description: ""
+  - name: Engine
+    description: ""
+  - name: SDK
+    description: ""
+
+# Old label name → current label name. Applied when reading issues.
+label_aliases:
+  Assets: Assets / Files
+  UX: UX / DX
+  MCP: AI/MCP
+
+template:
+  file: bug_report.yml
+  extra_important_fields: [Database]
+
+search:
+  top_k: 10
+  rrf_k: 60
