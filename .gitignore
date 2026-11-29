@@ -1,0 +1,14 @@
+.env
+
+results/
+
+.qa-squad/
+
+.venv/
+
+__pycache__/
+
+*.pyc
+
+.idea/
+*.egg-info/
