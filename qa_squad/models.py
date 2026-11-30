@@ -18,6 +18,46 @@ class Issue:
 
 
 @dataclass
+class NormalizedIssue:
+    number: int
+    summary: str               # one sentence, English
+    feature: str | None        # affected feature / component
+    error: str | None          # main error message or status code
+    version: str | None
+    environment: str | None    # OS, browser, database, deployment — whatever the report gives
+    has_repro_steps: bool
+    keywords: list[str]
+
+
+@dataclass
+class Classification:
+    areas: list[str]           # subset of area_labels
+    impact: str | None         # one of impact_labels
+    area_reason: str
+    impact_reason: str
+    valid: bool                # False if the model's answer failed validation
+
+
+@dataclass
+class Completeness:
+    uses_template: bool
+    missing_required: list[str]
+    missing_optional: list[str]
+    too_short: list[str]       # free-text fields filled with a placeholder (< MIN_TEXT_CHARS)
+    unclear_repro: bool        # from NormalizedIssue.has_repro_steps
+
+
+@dataclass
+class Card:
+    issue: Issue
+    completeness: Completeness | None        # None → step failed, shown as "unavailable"
+    classification: Classification | None
+    duplicate: DuplicateVerdict | None       # None → not checked (search arrives in phase 5)
+    reply_draft: str
+    usage: dict                # step → tokens and seconds
+
+
+@dataclass
 class Usage:
     """Cost and latency of one LLM call."""
     model: str

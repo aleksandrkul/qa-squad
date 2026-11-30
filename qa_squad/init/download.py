@@ -5,7 +5,7 @@ import json
 import logging
 import os
 from collections import Counter
-from dataclasses import asdict, dataclass
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -14,18 +14,13 @@ import yaml
 
 from qa_squad.config import Config
 from qa_squad.github import GitHubClient
+from qa_squad.issue_form import TEMPLATE_FILE, TemplateField, parse_template
 from qa_squad.models import Issue
 
 log = logging.getLogger(__name__)
 
 RARE_LABEL_MIN = 20          # spec: keep labels with ≥ 20–30 bug issues
-
-
-@dataclass
-class TemplateField:
-    label: str
-    type: str                # textarea | input | dropdown | checkboxes
-    required: bool
+ISSUES_FILE = "issues.json"
 
 
 def download(config: Config, gh: GitHubClient) -> None:
@@ -51,20 +46,6 @@ def save_labels(gh: GitHubClient, out: Path) -> list[dict[str, str]]:
     return labels
 
 
-def parse_template(text: str) -> list[TemplateField]:
-    """Fields of a GitHub issue form; markdown blocks are skipped."""
-    data = yaml.safe_load(text) or {}
-    fields: list[TemplateField] = []
-    for item in data.get("body") or []:
-        if not isinstance(item, dict) or item.get("type") == "markdown":
-            continue
-        label = (item.get("attributes") or {}).get("label")
-        if label:
-            required = bool((item.get("validations") or {}).get("required"))
-            fields.append(TemplateField(label=str(label).strip(), type=str(item.get("type")), required=required))
-    return fields
-
-
 def save_template(gh: GitHubClient, config: Config, out: Path) -> list[TemplateField]:
     """Download and parse the issue form. A missing or non-form template is a warning, not an error."""
     name = config.template_file
@@ -86,7 +67,7 @@ def save_template(gh: GitHubClient, config: Config, out: Path) -> list[TemplateF
     except yaml.YAMLError as e:
         log.warning("template %s is not valid YAML (%s) — continuing without fields", name, e)
         return []
-    (out / "issue_template.yml").write_text(text, encoding="utf-8")
+    (out / TEMPLATE_FILE).write_text(text, encoding="utf-8")
     if not fields:
         log.warning("template %s has no form fields", name)
     print(f"Template fields ({name}):")
@@ -120,6 +101,13 @@ def bug_filter_passes(config: Config) -> list[dict[str, str]]:
     return passes or [{}]                                    # no filter → all issues
 
 
+def load_issues(config: Config) -> list[Issue]:
+    path = config.data_dir / ISSUES_FILE
+    if not path.exists():
+        raise FileNotFoundError(f"{path} not found — run 'qa-squad init' first")
+    return [Issue(**d) for d in json.loads(path.read_text(encoding="utf-8"))]
+
+
 def save_issues(gh: GitHubClient, config: Config, out: Path) -> list[Issue]:
     by_number: dict[int, Issue] = {}
     for kwargs in bug_filter_passes(config):
@@ -133,7 +121,7 @@ def save_issues(gh: GitHubClient, config: Config, out: Path) -> list[Issue]:
                 log.info("%s: downloaded %d issues…", kwargs or "all issues", seen)
         log.info("%s: %d issues, %d new", kwargs or "all issues", seen, new)
     issues = sorted(by_number.values(), key=lambda i: i.number)
-    write_json(out / "issues.json", [asdict(i) for i in issues])
+    write_json(out / ISSUES_FILE, [asdict(i) for i in issues])
     log.info("issues: %d (label=%s, type=%s, since %s)", len(issues), config.bug_label, config.bug_type, config.since)
     if not issues:
         log.warning("no issues matched — check data.bug_filter and data.since")
