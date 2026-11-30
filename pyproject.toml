@@ -2,8 +2,15 @@
 name = "qa-squad"
 version = "0.1.0"
 requires-python = ">=3.11"
-dependencies = ["openai", "requests", "pyyaml", "python-dotenv",
-                "rank-bm25", "chromadb", "scikit-learn"]
+dependencies = [
+    "openai",
+    "requests",
+    "pyyaml",
+    "python-dotenv",
+    "rank-bm25",
+    "scikit-learn",
+    "qdrant-client>=1.20.0",
+]
 [project.optional-dependencies]
 dev = ["pytest"]
 [project.scripts]

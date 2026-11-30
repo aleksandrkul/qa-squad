@@ -24,7 +24,7 @@ def main() -> None:
     e_cls.add_argument("--mode", choices=["full", "baseline", "tfidf"], default="full")
     e_cls.add_argument("--limit", type=int)
     e_search = eval_sub.add_parser("search")
-    e_search.add_argument("--retriever", choices=["bm25", "vector_raw", "vector_norm", "hybrid"], default="hybrid")
+    e_search.add_argument("--retriever", choices=["bm25", "vector", "hybrid"], default="hybrid")
     e_search.add_argument("--limit", type=int)
     e_judge = eval_sub.add_parser("judge")
     e_judge.add_argument("--limit", type=int)
