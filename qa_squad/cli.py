@@ -34,6 +34,8 @@ def main() -> None:
         level=logging.DEBUG if args.verbose else logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+    if not args.verbose:
+        logging.getLogger("httpx2").setLevel(logging.WARNING)
     try:
         config = load_config()
     except (FileNotFoundError, ValueError) as e:
