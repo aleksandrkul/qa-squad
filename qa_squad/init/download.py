@@ -19,7 +19,6 @@ from qa_squad.models import Issue
 log = logging.getLogger(__name__)
 
 RARE_LABEL_MIN = 20          # spec: keep labels with ≥ 20–30 bug issues
-TOP_LABELS = 25
 
 
 @dataclass
@@ -35,7 +34,7 @@ def download(config: Config, gh: GitHubClient) -> None:
     labels = save_labels(gh, out)
     save_template(gh, config, out)
     issues = save_issues(gh, config, out)
-    print_label_frequencies(issues, labels, config)
+    check_configured_labels(issues, labels, config)
 
 
 def write_json(path: Path, data: Any) -> None:
@@ -141,13 +140,10 @@ def save_issues(gh: GitHubClient, config: Config, out: Path) -> list[Issue]:
     return issues
 
 
-def print_label_frequencies(issues: list[Issue], repo_labels: list[dict[str, str]], config: Config) -> None:
+def check_configured_labels(issues: list[Issue], repo_labels: list[dict[str, str]], config: Config) -> None:
+    """Counts of the configured labels + warnings about missing / rare labels and broken aliases."""
     counts = Counter(label for issue in issues for label in issue.labels)
-    print(f"\nLabel frequencies over {len(issues)} issues (top {TOP_LABELS}):")
-    for name, n in counts.most_common(TOP_LABELS):
-        print(f"  {n:6}  {name}")
-
-    print("\nConfigured labels:")
+    print(f"\nConfigured labels ({len(issues)} issues):")
     for kind, names in (("impact", config.impact_names), ("area", config.area_names)):
         print(f"  {kind:6}  " + " · ".join(f"{name} {counts[name]}" for name in names))
 
