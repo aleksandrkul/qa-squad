@@ -1,9 +1,13 @@
 import argparse
 import logging
 
+import requests
+
 from qa_squad.config import load_config
 from qa_squad.github import GitHubClient
 from qa_squad.init.download import download
+from qa_squad.pipeline.card import render, to_json
+from qa_squad.pipeline.run import triage
 
 
 def main() -> None:
@@ -46,5 +50,12 @@ def main() -> None:
     if args.command == "init":
         if not args.skip_download:
             download(config, GitHubClient(config.repo))
+        return
+    if args.command == "triage":
+        try:
+            card = triage(args.issue, config, from_file=args.from_file)
+        except (LookupError, ValueError, RuntimeError, FileNotFoundError, requests.HTTPError) as e:
+            parser.exit(2, f"triage error: {e}\n")
+        print(to_json(card) if args.json else render(card))
         return
     parser.exit(1, f"{args.command}: not implemented\n")
