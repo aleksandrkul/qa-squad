@@ -6,7 +6,9 @@ models:
   embeddings: "text-embedding-3-small"
 
 data:
-  issue_type_label: Bug                    # only issues with this label are used
+  bug_filter:                              # which issues count as bugs; omit → all issues
+    label: Bug                             #   by label
+    # type: Bug                            #   or by GitHub Issue Type
   since: "2023-01-01"                      # corpus start date
   example_pool_share: 0.3                  # oldest 30% → examples/descriptions, newest 70% → eval
 
@@ -35,7 +37,7 @@ label_aliases:
   MCP: AI/MCP
 
 template:
-  file: bug_report.yml
+  file: bug_report.yml                     # inside .github/ISSUE_TEMPLATE/; omit if the repo has no issue form
   extra_important_fields: [Database]
 
 search:

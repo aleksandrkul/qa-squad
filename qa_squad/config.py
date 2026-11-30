@@ -29,13 +29,14 @@ class Models:
 class Config:
     repo: str
     models: Models
-    issue_type_label: str
+    bug_label: str | None              # bugs = issues with this label, or
+    bug_type: str | None               # with this GitHub Issue Type; both None → all issues
     since: str
     example_pool_share: float
     impact_labels: list[LabelDef]
     area_labels: list[LabelDef]
     label_aliases: dict[str, str]
-    template_file: str
+    template_file: str | None          # inside .github/ISSUE_TEMPLATE/; None → repo has no issue form
     extra_important_fields: list[str]
     top_k: int
     rrf_k: int
@@ -137,6 +138,17 @@ def _parse(raw: dict[str, Any], config_path: Path) -> Config:
     if not isinstance(aliases, dict):
         raise ValueError("label_aliases must be a mapping old → new")
 
+    bug_filter = _section(data, "bug_filter")
+    unknown = set(bug_filter) - {"label", "type"}
+    if unknown:
+        raise ValueError(f"data.bug_filter supports only 'label' or 'type', got {sorted(unknown)}")
+    if "label" in bug_filter and "type" in bug_filter:
+        raise ValueError("data.bug_filter: set either 'label' or 'type', not both")
+    bug_label = _required_str(bug_filter, "label", "data.bug_filter.label") if "label" in bug_filter else None
+    bug_type = _required_str(bug_filter, "type", "data.bug_filter.type") if "type" in bug_filter else None
+
+    template_file = str(template.get("file") or "").strip() or None
+
     return Config(
         repo=repo,
         models=Models(
@@ -144,13 +156,14 @@ def _parse(raw: dict[str, Any], config_path: Path) -> Config:
             cheap=_model(models, "cheap"),
             embeddings=_model(models, "embeddings"),
         ),
-        issue_type_label=_required_str(data, "issue_type_label", "data.issue_type_label"),
+        bug_label=bug_label,
+        bug_type=bug_type,
         since=since,
         example_pool_share=float(share),
         impact_labels=_labels(raw, "impact_labels"),
         area_labels=_labels(raw, "area_labels"),
         label_aliases={str(k): str(v) for k, v in aliases.items()},
-        template_file=_required_str(template, "file", "template.file"),
+        template_file=template_file,
         extra_important_fields=[str(f) for f in template.get("extra_important_fields") or []],
         top_k=_positive_int(search, "top_k", 10, "search.top_k"),
         rrf_k=_positive_int(search, "rrf_k", 60, "search.rrf_k"),

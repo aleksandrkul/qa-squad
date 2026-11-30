@@ -67,7 +67,10 @@ def main() -> int:
         return f"{len(vectors)} vectors × {len(vectors[0])} dims, {first.seconds:.1f}s; repeat cached"
 
     def github() -> str:
-        issue = GitHubClient(config.repo).get_issue(27091)
+        gh = GitHubClient(config.repo)
+        # Newest issue of any repo (no hard-coded number); skip PRs, then fetch it by number.
+        latest = next(i for i in gh.paginate(f"/repos/{config.repo}/issues", {"state": "all"}) if "pull_request" not in i)
+        issue = gh.get_issue(latest["number"])
         return f"#{issue['number']} {issue['title']!r}, labels={[l['name'] for l in issue['labels']]}"
 
     if llm is not None:
