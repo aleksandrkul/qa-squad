@@ -29,8 +29,8 @@ class Models:
 class Config:
     repo: str
     models: Models
-    bug_label: str | None              # bugs = issues with this label, or
-    bug_type: str | None               # with this GitHub Issue Type; both None → all issues
+    bug_label: str | None              # bugs = issues with this label
+    bug_type: str | None               # and/or this GitHub Issue Type; both set → union, both None → all issues
     since: str
     example_pool_share: float
     impact_labels: list[LabelDef]
@@ -141,9 +141,7 @@ def _parse(raw: dict[str, Any], config_path: Path) -> Config:
     bug_filter = _section(data, "bug_filter")
     unknown = set(bug_filter) - {"label", "type"}
     if unknown:
-        raise ValueError(f"data.bug_filter supports only 'label' or 'type', got {sorted(unknown)}")
-    if "label" in bug_filter and "type" in bug_filter:
-        raise ValueError("data.bug_filter: set either 'label' or 'type', not both")
+        raise ValueError(f"data.bug_filter supports only 'label' and/or 'type', got {sorted(unknown)}")
     bug_label = _required_str(bug_filter, "label", "data.bug_filter.label") if "label" in bug_filter else None
     bug_type = _required_str(bug_filter, "type", "data.bug_filter.type") if "type" in bug_filter else None
 

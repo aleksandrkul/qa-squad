@@ -2,6 +2,8 @@ import argparse
 import logging
 
 from qa_squad.config import load_config
+from qa_squad.github import GitHubClient
+from qa_squad.init.download import download
 
 
 def main() -> None:
@@ -40,4 +42,9 @@ def main() -> None:
         config = load_config()
     except (FileNotFoundError, ValueError) as e:
         parser.exit(2, f"config error: {e}\n")
+
+    if args.command == "init":
+        if not args.skip_download:
+            download(config, GitHubClient(config.repo))
+        return
     parser.exit(1, f"{args.command}: not implemented\n")

@@ -8,7 +8,7 @@ models:
 data:
   bug_filter:                              # which issues count as bugs; omit → all issues
     label: Bug                             #   by label
-    # type: Bug                            #   or by GitHub Issue Type
+    type: Bug                              #   and/or by GitHub Issue Type; both → union
   since: "2023-01-01"                      # corpus start date
   example_pool_share: 0.3                  # oldest 30% → examples/descriptions, newest 70% → eval
 
