@@ -1,16 +1,10 @@
 repo: directus/directus
 
-models:
-  main: "gpt-4o"                    # normalizer, classifier, judge
-  cheap: "gpt-4o-mini"              # normalizing the index, drafting label descriptions
-  embeddings: "text-embedding-3-small"
-
 data:
   bug_filter:                              # which issues count as bugs; omit → all issues
     label: Bug                             #   by label
     type: Bug                              #   and/or by GitHub Issue Type; both → union
   since: "2023-01-01"                      # corpus start date
-  example_pool_share: 0.3                  # oldest 30% → examples/descriptions, newest 70% → eval
 
 # Severity, ordered low → high (order matters for "within one level"). Names = the repo's labels;
 # descriptions = standard QA severity definitions, written by a human (never drafted from history).
@@ -25,7 +19,7 @@ impact_labels:
 # Product area. Start coarse; add second-level areas later if time allows.
 area_labels:
   - name: Studio
-    description: ""
+    description: ""                        # optional, written by a human if the name is unclear
   - name: Engine
     description: ""
   - name: SDK
@@ -40,7 +34,3 @@ label_aliases:
 template:
   file: bug_report.yml                     # inside .github/ISSUE_TEMPLATE/; omit if the repo has no issue form
   extra_important_fields: [Database]
-
-search:
-  top_k: 10
-  rrf_k: 60

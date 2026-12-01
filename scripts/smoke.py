@@ -17,7 +17,7 @@ def main() -> int:
     except Exception as e:
         print(f"FAIL  config: {e}")
         return 1
-    print(f"OK    config: {config.repo}, {config.models}")
+    print(f"OK    config: {config.repo}")
 
     failures = 0
     run_id = uuid.uuid4().hex[:8]          # unique per run → first call always hits the API, not the cache.
@@ -39,7 +39,7 @@ def main() -> int:
 
     def models() -> str:
         ids = {m.id for m in llm.client.models.list()}
-        wanted = [config.models.main, config.models.cheap, config.models.embeddings]
+        wanted = [config.models.main, config.models.embeddings]
         missing = [m for m in wanted if m not in ids]
         if missing:
             raise RuntimeError(f"not on the proxy: {missing}")
@@ -76,7 +76,6 @@ def main() -> int:
     if llm is not None:
         check("proxy models", models)
         check(f"chat {config.models.main}", chat(config.models.main))
-        check(f"chat {config.models.cheap}", chat(config.models.cheap))
         check("embeddings", embed)
     check("github", github)
 

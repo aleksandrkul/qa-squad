@@ -9,7 +9,7 @@ from typing import Any
 import yaml
 from dotenv import load_dotenv
 
-DEFAULT_CONFIG_PATH = Path("qa-squad.yaml")
+DEFAULT_CONFIG_PATH = Path("qa-squad.yaml")       # bug-tracker info only; tool settings live in .env
 
 
 @dataclass(frozen=True)
@@ -21,27 +21,27 @@ class LabelDef:
 @dataclass(frozen=True)
 class Models:
     main: str
-    cheap: str
     embeddings: str
 
 
 @dataclass(frozen=True)
 class Config:
     repo: str
-    models: Models
     bug_label: str | None              # bugs = issues with this label
     bug_type: str | None               # and/or this GitHub Issue Type; both set → union, both None → all issues
     since: str
-    example_pool_share: float
     impact_labels: list[LabelDef]
     area_labels: list[LabelDef]
     label_aliases: dict[str, str]
     template_file: str | None          # inside .github/ISSUE_TEMPLATE/; None → repo has no issue form
     extra_important_fields: list[str]
-    top_k: int
-    rrf_k: int
     config_path: Path
     data_dir: Path
+
+    @property
+    def models(self) -> Models:
+        """Read from the environment on use, so commands that need no LLM work without these variables."""
+        return Models(main=require_env("OPENAI_MODEL"), embeddings=require_env("OPENAI_EMBEDDINGS_MODEL"))
 
     @property
     def impact_names(self) -> list[str]:
@@ -77,20 +77,6 @@ def _required_str(section: dict[str, Any], key: str, path: str) -> str:
     return str(value).strip()
 
 
-def _model(section: dict[str, Any], key: str) -> str:
-    value = _required_str(section, key, f"models.{key}")
-    if value.startswith("<"):
-        raise ValueError(f"models.{key} is a placeholder — fill it from client.models.list()")
-    return value
-
-
-def _positive_int(section: dict[str, Any], key: str, default: int, path: str) -> int:
-    value = section.get(key, default)
-    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-        raise ValueError(f"{path} must be a positive integer, got {value!r}")
-    return value
-
-
 def _labels(raw: dict[str, Any], key: str) -> list[LabelDef]:
     items = raw.get(key)
     if not isinstance(items, list) or not items:
@@ -113,10 +99,8 @@ def _labels(raw: dict[str, Any], key: str) -> list[LabelDef]:
 
 
 def _parse(raw: dict[str, Any], config_path: Path) -> Config:
-    models = _section(raw, "models")
     data = _section(raw, "data")
     template = _section(raw, "template")
-    search = _section(raw, "search")
 
     repo = _required_str(raw, "repo", "repo")
     if repo.count("/") != 1:
@@ -129,10 +113,6 @@ def _parse(raw: dict[str, Any], config_path: Path) -> Config:
         date.fromisoformat(since)
     except ValueError:
         raise ValueError(f"data.since must be YYYY-MM-DD, got {since!r}") from None
-
-    share = data.get("example_pool_share", 0.3)
-    if isinstance(share, bool) or not isinstance(share, (int, float)) or not 0 < share < 1:
-        raise ValueError(f"data.example_pool_share must be between 0 and 1, got {share!r}")
 
     aliases = raw.get("label_aliases") or {}
     if not isinstance(aliases, dict):
@@ -149,22 +129,14 @@ def _parse(raw: dict[str, Any], config_path: Path) -> Config:
 
     return Config(
         repo=repo,
-        models=Models(
-            main=_model(models, "main"),
-            cheap=_model(models, "cheap"),
-            embeddings=_model(models, "embeddings"),
-        ),
         bug_label=bug_label,
         bug_type=bug_type,
         since=since,
-        example_pool_share=float(share),
         impact_labels=_labels(raw, "impact_labels"),
         area_labels=_labels(raw, "area_labels"),
         label_aliases={str(k): str(v) for k, v in aliases.items()},
         template_file=template_file,
         extra_important_fields=[str(f) for f in template.get("extra_important_fields") or []],
-        top_k=_positive_int(search, "top_k", 10, "search.top_k"),
-        rrf_k=_positive_int(search, "rrf_k", 60, "search.rrf_k"),
         config_path=config_path,
         data_dir=config_path.parent / ".qa-squad",
     )
