@@ -5,7 +5,7 @@ import json
 import textwrap
 from dataclasses import asdict
 
-from qa_squad.models import Card, Completeness
+from qa_squad.models import Candidate, Card, Completeness, Issue
 
 WIDTH = 60
 INDENT = " " * 12
@@ -29,7 +29,7 @@ def reply_draft(c: Completeness) -> str:
 def render(card: Card) -> str:
     issue = card.issue
     lines = [RULE, f"#{issue.number}  {issue.title}", issue.url, RULE]
-    lines += _row("Duplicate:", "not checked yet" if card.duplicate is None else str(card.duplicate))
+    lines += _duplicate(card)
     lines += _row("Missing:", _missing(card.completeness))
 
     cls = card.classification
@@ -54,6 +54,36 @@ def _row(title: str, value: str, reason: str = "") -> list[str]:
     if reason:
         rows += textwrap.wrap(reason, WIDTH, initial_indent=INDENT, subsequent_indent=INDENT)
     return rows
+
+
+def _duplicate(card: Card) -> list[str]:
+    """Found → number, title, link, reason; checked and nothing found → "none found"; failed → "unavailable"."""
+    verdict = card.duplicate
+    if verdict is None:
+        return _row("Duplicate:", UNAVAILABLE)
+    if verdict.duplicate_of is None:
+        return _row("Duplicate:", "none found")
+    n = verdict.duplicate_of
+    original = next((c for c in card.candidates if c.number == n), None)
+    title = original.title if original else ""
+    state = f"  ({_state(original)})" if original and original.state else ""
+    rows = [f"{'Duplicate:':<12}likely duplicate of #{n}{state}"]
+    rows += textwrap.wrap(title, WIDTH, initial_indent=INDENT, subsequent_indent=INDENT)
+    rows.append(INDENT + _issue_url(card.issue, n))                  # never wrapped: must stay clickable
+    rows += textwrap.wrap(verdict.reason, WIDTH, initial_indent=INDENT, subsequent_indent=INDENT)
+    return rows
+
+
+def _state(c: Candidate) -> str:
+    """Open → link the new report to it; closed → the reporter may only need to upgrade (or it regressed)."""
+    if c.state != "closed":
+        return c.state
+    return f"closed — {c.state_reason.replace('_', ' ')}" if c.state_reason else "closed"
+
+
+def _issue_url(issue: Issue, number: int) -> str:
+    """Link to another issue of the same repo, built from this issue's own URL (no repo name needed)."""
+    return f"{issue.url.rsplit('/', 1)[0]}/{number}"
 
 
 def _missing(c: Completeness | None) -> str:

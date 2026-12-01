@@ -52,6 +52,8 @@ def build_vector_index(
                 "title": issue.title,
                 "created_at_ts": to_ts(issue.created_at),
                 "snippet": description(issue.body, fields, SNIPPET_CHARS),
+                "state": issue.state,                                      # shown on the card: open vs already closed
+                "state_reason": issue.state_reason,
             },
         )
         for issue, vector in zip(issues, vectors)

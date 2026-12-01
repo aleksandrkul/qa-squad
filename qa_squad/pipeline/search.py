@@ -46,7 +46,10 @@ def search(
         return [], usage
     payloads = {int(p.id): p.payload for p in index.client.retrieve(index.collection, ids=[n for n, _, _ in fused])}
     candidates = [
-        Candidate(number=n, title=payloads[n]["title"], snippet=payloads[n]["snippet"], score=score, ranks=ranks)
+        Candidate(
+            number=n, title=payloads[n]["title"], snippet=payloads[n]["snippet"], score=score, ranks=ranks,
+            state=payloads[n].get("state", ""), state_reason=payloads[n].get("state_reason"),
+        )
         for n, score, ranks in fused
     ]
     return candidates, usage

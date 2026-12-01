@@ -54,6 +54,8 @@ class Candidate:
     snippet: str               # start of the bug description, for the judge and the card
     score: float               # RRF score
     ranks: dict[str, int]      # place in each retriever, e.g. {"bm25": 3, "vector": 1}
+    state: str = ""            # open | closed — as of the last `init`
+    state_reason: str | None = None  # completed | not_planned | duplicate | ...
 
 
 @dataclass
@@ -68,7 +70,8 @@ class Card:
     issue: Issue
     completeness: Completeness | None        # None → step failed, shown as "unavailable"
     classification: Classification | None
-    duplicate: DuplicateVerdict | None       # None → not checked (search arrives in phase 5)
+    duplicate: DuplicateVerdict | None       # None → search or judge failed, shown as "unavailable"
+    candidates: list[Candidate]              # top-k from search ([] if it failed): duplicate's title, full list in --json
     reply_draft: str
     usage: dict                # step → tokens and seconds
 
