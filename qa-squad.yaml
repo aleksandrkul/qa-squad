@@ -12,14 +12,15 @@ data:
   since: "2023-01-01"                      # corpus start date
   example_pool_share: 0.3                  # oldest 30% → examples/descriptions, newest 70% → eval
 
-# Severity, ordered low → high. Order matters for "off by one" metrics.
+# Severity, ordered low → high (order matters for "within one level"). Names = the repo's labels;
+# descriptions = standard QA severity definitions, written by a human (never drafted from history).
 impact_labels:
   - name: Low Impact
-    description: ""                        # filled by `init` draft, reviewed by a human
+    description: "Cosmetic or minor issue: UI glitch, typo, misleading message, inconvenience; functionality works and an easy workaround exists"
   - name: Med Impact
-    description: ""
+    description: "A feature works incorrectly or partially: wrong results or errors in a non-core path, or a core path with a reasonable workaround; no data loss"
   - name: High Impact
-    description: ""
+    description: "Crash, data loss or corruption, security issue, or a core workflow broken with no workaround"
 
 # Product area. Start coarse; add second-level areas later if time allows.
 area_labels:

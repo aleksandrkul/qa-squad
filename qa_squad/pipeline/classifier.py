@@ -15,13 +15,12 @@ from qa_squad.prompts import load_prompt
 log = logging.getLogger(__name__)
 
 MAX_BODY_CHARS = 2000        # normalized fields carry the essentials; the raw start adds context
-EXAMPLES_FILE = "examples.json"  # written by pick_examples (phase 4)
 
 
 def classify(
     issue: Issue, normalized: NormalizedIssue | None, llm: LLMClient, config: Config
 ) -> tuple[Classification, Usage]:
-    user = build_user_message(issue, normalized, load_examples(config, before=issue.created_at), config)
+    user = build_user_message(issue, normalized, config)
     result = llm.chat(config.models.main, load_prompt("classify"), user)
     if "_error" in result.data:
         log.warning("classify #%d failed: %s", issue.number, result.data["_error"])
@@ -47,27 +46,12 @@ def parse_classification(data: dict[str, Any], config: Config) -> Classification
     )
 
 
-def load_examples(config: Config, before: str) -> list[dict[str, Any]]:
-    """Few-shot examples created strictly before the classified issue (spec §6.10); none → zero-shot."""
-    path = config.data_dir / EXAMPLES_FILE
-    if not path.exists():
-        return []
-    return [e for e in json.loads(path.read_text(encoding="utf-8")) if e["created_at"] < before]
-
-
-def build_user_message(
-    issue: Issue, normalized: NormalizedIssue | None, examples: list[dict[str, Any]], config: Config
-) -> str:
+def build_user_message(issue: Issue, normalized: NormalizedIssue | None, config: Config) -> str:
+    """Label definitions (standard severity + area descriptions), extracted facts and the issue; no few-shot (spec §1)."""
     parts = [
         "Allowed areas (choose one or more):\n" + _label_lines(config.area_labels),
-        "Allowed impact levels, from low to high (choose exactly one):\n" + _label_lines(config.impact_labels),
+        "Allowed impact levels with severity definitions, from low to high (choose exactly one):\n" + _label_lines(config.impact_labels),
     ]
-    if examples:
-        shown = "\n".join(
-            f"<example>\nTitle: {e['title']}\n{e['text']}\nAreas: {', '.join(e['areas'])}\nImpact: {e['impact']}\n</example>"
-            for e in examples
-        )
-        parts.append("Past bugs labelled by the team:\n" + shown)
     if normalized is not None:
         facts = {k: v for k, v in asdict(normalized).items() if k != "number" and v not in (None, [])}
         parts.append("Extracted facts:\n" + json.dumps(facts, ensure_ascii=False))
