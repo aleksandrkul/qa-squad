@@ -48,6 +48,15 @@ class Completeness:
 
 
 @dataclass
+class Candidate:
+    number: int
+    title: str
+    snippet: str               # start of the bug description, for the judge and the card
+    score: float               # RRF score
+    ranks: dict[str, int]      # place in each retriever, e.g. {"bm25": 3, "vector": 1}
+
+
+@dataclass
 class Card:
     issue: Issue
     completeness: Completeness | None        # None → step failed, shown as "unavailable"
