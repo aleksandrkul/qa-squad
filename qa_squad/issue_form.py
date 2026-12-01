@@ -16,6 +16,8 @@ GITHUB_NO_RESPONSE = "_no response_"             # what GitHub writes into an un
 MIN_TEXT_CHARS = 10                              # a free-text answer shorter than this is a placeholder ("1", "test")
 FREE_TEXT_TYPES = {"textarea"}
 SECTION_RE = re.compile(r"^###\s+(.+?)\s*$", re.MULTILINE)
+CODE_BLOCK_RE = re.compile(r"```.*?(```|$)", re.DOTALL)     # fenced blocks: logs, stack traces (unclosed → to the end)
+HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)       # hidden template hints
 
 
 @dataclass
@@ -73,3 +75,17 @@ def is_too_short(value: str | None) -> bool:
     """Filled, but too short to describe anything ("1", "n/a", "test"). Apply to free-text fields only:
     short answers are normal in input fields ("sqlite", "v11.1.0")."""
     return not is_empty(value) and len(value.strip()) < MIN_TEXT_CHARS
+
+
+def description(body: str, fields: list[TemplateField], max_chars: int) -> str:
+    """Free-text part of a report: the form's textarea sections (or the whole body without a form),
+    with code blocks, template comments and unanswered fields removed; whitespace collapsed."""
+    sections = split_sections(body)
+    free_text = [f.label for f in fields if f.type in FREE_TEXT_TYPES]
+    if sections and free_text:
+        parts = [sections[f] for f in free_text if not is_empty(sections.get(f))]
+    else:
+        parts = [body or ""]
+    text = "\n\n".join(parts)
+    text = CODE_BLOCK_RE.sub(" ", HTML_COMMENT_RE.sub(" ", text))
+    return " ".join(text.split())[:max_chars]

@@ -7,6 +7,7 @@ from collections.abc import Callable
 
 from qa_squad.config import load_config
 from qa_squad.github import GitHubClient
+from qa_squad.index import connect_qdrant
 from qa_squad.llm import LLMClient
 
 
@@ -73,11 +74,16 @@ def main() -> int:
         issue = gh.get_issue(latest["number"])
         return f"#{issue['number']} {issue['title']!r}, labels={[l['name'] for l in issue['labels']]}"
 
+    def qdrant() -> str:
+        names = [c.name for c in connect_qdrant().get_collections().collections]
+        return f"reachable, collections: {names or 'none yet'}"
+
     if llm is not None:
         check("proxy models", models)
         check(f"chat {config.models.main}", chat(config.models.main))
         check("embeddings", embed)
     check("github", github)
+    check("qdrant", qdrant)
 
     print("\nall checks passed" if not failures else f"\n{failures} check(s) failed")
     return 1 if failures else 0

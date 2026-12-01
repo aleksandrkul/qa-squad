@@ -5,7 +5,9 @@ import requests
 
 from qa_squad.config import load_config
 from qa_squad.github import GitHubClient
-from qa_squad.init.download import download
+from qa_squad.init.build_index import build_index
+from qa_squad.init.download import download, load_issues
+from qa_squad.llm import LLMClient
 from qa_squad.pipeline.card import render, to_json
 from qa_squad.pipeline.run import triage
 
@@ -41,15 +43,21 @@ def main() -> None:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
     if not args.verbose:
-        logging.getLogger("httpx2").setLevel(logging.WARNING)
+        for name in ("httpx", "httpx2"):          # one line per HTTP request (proxy, Qdrant) — only with -v
+            logging.getLogger(name).setLevel(logging.WARNING)
     try:
         config = load_config()
     except (FileNotFoundError, ValueError) as e:
         parser.exit(2, f"config error: {e}\n")
 
     if args.command == "init":
-        if not args.skip_download:
-            download(config, GitHubClient(config.repo))
+        try:
+            if not args.skip_download:
+                download(config, GitHubClient(config.repo))
+            if not args.skip_index:
+                build_index(config, LLMClient(config), load_issues(config))
+        except (RuntimeError, FileNotFoundError) as e:
+            parser.exit(2, f"init error: {e}\n")
         return
     if args.command == "triage":
         try:
