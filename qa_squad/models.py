@@ -44,7 +44,7 @@ class Completeness:
     missing_required: list[str]
     missing_optional: list[str]
     too_short: list[str]       # free-text fields filled with a placeholder (< MIN_TEXT_CHARS)
-    unclear_repro: bool        # from NormalizedIssue.has_repro_steps
+    unclear_repro: bool        # no concrete repro steps (NormalizedIssue) and not already too_short
 
 
 @dataclass

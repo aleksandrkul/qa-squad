@@ -28,5 +28,6 @@ def check(
         missing_optional=[f for f in optional if is_empty(sections.get(f))],
         too_short=too_short,
         # Unknown if normalization failed — never flag on missing data.
-        unclear_repro=normalized is not None and not normalized.has_repro_steps,
+        # A too-short report is already asked for more detail, so repro steps are not asked separately.
+        unclear_repro=normalized is not None and not normalized.has_repro_steps and not too_short,
     )

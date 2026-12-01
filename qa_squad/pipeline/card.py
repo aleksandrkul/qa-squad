@@ -21,7 +21,7 @@ def reply_draft(c: Completeness) -> str:
     missing = c.missing_required + c.missing_optional
     if missing:
         sentences.append(f"Could you {'also ' if sentences else ''}add the {_join(missing)}?")
-    if c.unclear_repro and not c.too_short:       # a too-short report already asks for details
+    if c.unclear_repro:
         sentences.append("Could you also describe the exact steps to reproduce the problem?")
     return " ".join(["Thanks for the report!", *sentences]) if sentences else ""
 
@@ -64,7 +64,7 @@ def _missing(c: Completeness | None) -> str:
         + [f"{f} (required)" for f in c.missing_required]
         + [f"{f} (optional)" for f in c.missing_optional]
     )
-    if c.unclear_repro and not c.too_short:
+    if c.unclear_repro:
         parts.append("clear steps to reproduce")
     return ", ".join(parts) or "nothing"
 
