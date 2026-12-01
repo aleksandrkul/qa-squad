@@ -12,7 +12,7 @@ from qa_squad.config import Config
 log = logging.getLogger(__name__)
 
 TEMPLATE_FILE = "issue_template.yml"            # saved by `init` into data_dir
-EMPTY_VALUES = {"", "_no response_", "-", "n/a", "none"}
+GITHUB_NO_RESPONSE = "_no response_"             # what GitHub writes into an unanswered form field
 MIN_TEXT_CHARS = 10                              # a free-text answer shorter than this is a placeholder ("1", "test")
 FREE_TEXT_TYPES = {"textarea"}
 SECTION_RE = re.compile(r"^###\s+(.+?)\s*$", re.MULTILINE)
@@ -62,9 +62,14 @@ def split_sections(body: str) -> dict[str, str]:
 
 
 def is_empty(value: str | None) -> bool:
-    return value is None or value.strip().lower() in EMPTY_VALUES
+    """Unanswered: GitHub's placeholder, or no letter / digit at all ("", "-", ".", "...")."""
+    if value is None:
+        return True
+    text = value.strip()
+    return text.lower() == GITHUB_NO_RESPONSE or not any(ch.isalnum() for ch in text)
 
 
 def is_too_short(value: str | None) -> bool:
-    """Filled, but too short to describe anything."""
+    """Filled, but too short to describe anything ("1", "n/a", "test"). Apply to free-text fields only:
+    short answers are normal in input fields ("sqlite", "v11.1.0")."""
     return not is_empty(value) and len(value.strip()) < MIN_TEXT_CHARS
