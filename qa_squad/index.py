@@ -12,7 +12,7 @@ from qa_squad.models import Issue
 
 TIMEOUT = 10
 DOC_MAX_CHARS = 2000          # title + description; logs and form metadata are not embedded
-SNIPPET_CHARS = 300           # shown to the judge and on the card
+SNIPPET_CHARS = 300           # candidate text for the judge
 COLLECTION_PREFIX = "issues__"  # + embedding model: the name itself records which model built the vectors
 BM25_FILE = "bm25.pkl"
 TOKEN_RE = re.compile(r"[a-z0-9_]+")

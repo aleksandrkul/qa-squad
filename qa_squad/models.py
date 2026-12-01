@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass
@@ -54,6 +54,13 @@ class Candidate:
     snippet: str               # start of the bug description, for the judge and the card
     score: float               # RRF score
     ranks: dict[str, int]      # place in each retriever, e.g. {"bm25": 3, "vector": 1}
+
+
+@dataclass
+class DuplicateVerdict:
+    duplicate_of: int | None   # one of the candidate numbers, or None
+    reason: str                # card shows it only for a found duplicate; kept in --json / logs
+    comparison: dict = field(default_factory=dict)  # judge's action / symptom comparison, for --json and logs
 
 
 @dataclass
