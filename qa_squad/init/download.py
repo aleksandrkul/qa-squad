@@ -19,7 +19,6 @@ from qa_squad.models import Issue
 
 log = logging.getLogger(__name__)
 
-RARE_LABEL_MIN = 20          # spec: keep labels with ≥ 20–30 bug issues
 ISSUES_FILE = "issues.json"
 
 
@@ -129,7 +128,7 @@ def save_issues(gh: GitHubClient, config: Config, out: Path) -> list[Issue]:
 
 
 def check_configured_labels(issues: list[Issue], repo_labels: list[dict[str, str]], config: Config) -> None:
-    """Counts of the configured labels + warnings about missing / rare labels and broken aliases."""
+    """Counts of the configured labels + warnings about labels missing in the repo, broken aliases, no impact history."""
     counts = Counter(label for issue in issues for label in issue.labels)
     print(f"\nConfigured labels ({len(issues)} issues):")
     for kind, names in (("impact", config.impact_names), ("area", config.area_names)):
@@ -140,8 +139,6 @@ def check_configured_labels(issues: list[Issue], repo_labels: list[dict[str, str
     for name in config.impact_names + config.area_names:
         if name not in existing:
             warnings.append(f"configured label {name!r} does not exist in the repo — typo?")
-        elif counts[name] < RARE_LABEL_MIN:
-            warnings.append(f"label {name!r} has {counts[name]} issues (< {RARE_LABEL_MIN}) — consider dropping or merging it")
     for old, new in config.label_aliases.items():
         if new not in existing:
             warnings.append(f"alias {old!r} → {new!r}: {new!r} does not exist in the repo")
