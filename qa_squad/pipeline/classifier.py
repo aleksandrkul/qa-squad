@@ -47,7 +47,8 @@ def parse_classification(data: dict[str, Any], config: Config) -> Classification
 
 
 def build_user_message(issue: Issue, normalized: NormalizedIssue | None, config: Config) -> str:
-    """Label definitions (standard severity + area descriptions), extracted facts and the issue; no few-shot (spec §1)."""
+    """Label definitions (standard severity + area descriptions), extracted facts and the issue.
+    No few-shot examples from the team's history: they would teach its labelling habits."""
     parts = [
         "Allowed areas (choose one or more):\n" + _label_lines(config.area_labels),
         "Allowed impact levels with severity definitions, from low to high (choose exactly one):\n" + _label_lines(config.impact_labels),

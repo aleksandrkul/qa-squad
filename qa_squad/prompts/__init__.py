@@ -1,4 +1,4 @@
-"""Prompt texts live in *.txt next to this file (spec §12: no inline prompt strings)."""
+"""Prompt texts live in *.txt next to this file, not inline in code."""
 from __future__ import annotations
 
 from functools import cache
