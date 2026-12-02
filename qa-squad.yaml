@@ -1,4 +1,4 @@
-repo: directus/directus
+repo: excalidraw/excalidraw
 
 data:
   bug_filter:                              # which issues count as bugs; omit → all issues
@@ -6,31 +6,20 @@ data:
     type: Bug                              #   and/or by GitHub Issue Type; both → union
   since: "2023-01-01"                      # corpus start date
 
-# Severity, ordered low → high (order matters for "within one level"). Names = the repo's labels;
-# descriptions = standard QA severity definitions, written by a human (never drafted from history).
+# Severity, ordered low → high (order matters for "within one level").
+# This repo has no severity labels, so the names are ours; descriptions = standard QA severity definitions.
 impact_labels:
-  - name: Low Impact
+  - name: Low
     description: "Cosmetic or minor issue: UI glitch, typo, misleading message, inconvenience; functionality works and an easy workaround exists"
-  - name: Med Impact
+  - name: Medium
     description: "A feature works incorrectly or partially: wrong results or errors in a non-core path, or a core path with a reasonable workaround; no data loss"
-  - name: High Impact
+  - name: High
     description: "Crash, data loss or corruption, security issue, or a core workflow broken with no workaround"
 
-# Product area. Start coarse; add second-level areas later if time allows.
-area_labels:
-  - name: Studio
-    description: ""                        # optional, written by a human if the name is unclear
-  - name: Engine
-    description: ""
-  - name: SDK
-    description: ""
+# Product area labels are optional — not used here: the team rarely sets them, the card shows the
+# affected feature in plain words instead.
 
-# Old label name → current label name. Applied when reading issues.
-label_aliases:
-  Assets: Assets / Files
-  UX: UX / DX
-  MCP: AI/MCP
+label_aliases: {}
 
-template:
-  file: bug_report.yml                     # inside .github/ISSUE_TEMPLATE/; omit if the repo has no issue form
-  extra_important_fields: [Database]
+# No issue form in this repo: no required fields, doc_text uses the whole body.
+template: {}
