@@ -47,6 +47,7 @@ def save_labels(gh: GitHubClient, out: Path) -> list[dict[str, str]]:
 
 def save_template(gh: GitHubClient, config: Config, out: Path) -> list[TemplateField]:
     """Download and parse the issue form. A missing or non-form template is a warning, not an error."""
+    (out / TEMPLATE_FILE).unlink(missing_ok=True)       # never keep a previous repo's / run's template
     name = config.template_file
     if not name:
         log.warning("template.file not set — no required fields; doc_text will use the whole body")
@@ -132,13 +133,22 @@ def check_configured_labels(issues: list[Issue], repo_labels: list[dict[str, str
     counts = Counter(label for issue in issues for label in issue.labels)
     print(f"\nConfigured labels ({len(issues)} issues):")
     for kind, names in (("impact", config.impact_names), ("area", config.area_names)):
+        if not names:
+            print(f"  {kind:6}  not configured — the card shows the affected feature in plain words")
+            continue
         print(f"  {kind:6}  " + " · ".join(f"{name} {counts[name]}" for name in names))
 
     existing = {l["name"] for l in repo_labels}
     warnings: list[str] = []
-    for name in config.impact_names + config.area_names:
+    for name in config.area_names:
         if name not in existing:
-            warnings.append(f"configured label {name!r} does not exist in the repo — typo?")
+            warnings.append(f"area label {name!r} does not exist in the repo — typo?")
+    missing_impact = [name for name in config.impact_names if name not in existing]
+    if missing_impact == config.impact_names:
+        # A repo without a severity scale is normal: the standard definitions in the config are used.
+        print("  impact labels are not used in this repo — severity comes from the definitions in the config")
+    else:
+        warnings += [f"impact label {name!r} does not exist in the repo — typo?" for name in missing_impact]
     for old, new in config.label_aliases.items():
         if new not in existing:
             warnings.append(f"alias {old!r} → {new!r}: {new!r} does not exist in the repo")
