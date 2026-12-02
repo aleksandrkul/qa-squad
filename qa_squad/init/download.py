@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 import logging
 import os
-from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -26,8 +25,7 @@ def download(config: Config, gh: GitHubClient) -> None:
     out = config.data_dir
     out.mkdir(parents=True, exist_ok=True)
     save_template(gh, config, out)
-    issues = save_issues(gh, config, out)
-    check_configured_labels(issues, config)
+    save_issues(gh, config, out)
 
 
 def write_json(path: Path, data: Any) -> None:
@@ -118,27 +116,3 @@ def save_issues(gh: GitHubClient, config: Config, out: Path) -> list[Issue]:
     if not issues:
         log.warning("no issues matched — check data.bug_filter and data.since")
     return issues
-
-
-def check_configured_labels(issues: list[Issue], config: Config) -> None:
-    """Counts of the configured labels over the downloaded bugs; a label on no bug is a typo or unused."""
-    counts = Counter(label for issue in issues for label in issue.labels)
-    print(f"\nConfigured labels ({len(issues)} issues):")
-    for kind, names in (("severity", config.severity_names), ("area", config.area_names)):
-        if not names:
-            print(f"  {kind:8}  not configured — the card shows the affected feature in plain words")
-            continue
-        print(f"  {kind:8}  " + " · ".join(f"{name} {counts[name]}" for name in names))
-
-    warnings = [f"area label {name!r} is on no bug — typo, or unused by the team?"
-                for name in config.area_names if not counts[name]]
-    used_severity = [name for name in config.severity_names if counts[name]]
-    if not used_severity:
-        # A repo without a severity scale on its bugs is normal: the definitions in the config are used.
-        print("  severity labels are not used on bugs here — severity comes from the definitions in the config;"
-              " classifier evaluation will be unavailable")
-    else:
-        warnings += [f"severity label {name!r} is on no bug — typo?"
-                     for name in config.severity_names if not counts[name]]
-    for w in warnings:
-        print(f"⚠ {w}")
