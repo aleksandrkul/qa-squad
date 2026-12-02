@@ -10,10 +10,8 @@ class Issue:
     body: str
     labels: list[str]          # after aliasing
     created_at: str            # ISO 8601 "Z"; compared as strings
-    closed_at: str | None
     state: str                 # open | closed
     state_reason: str | None   # completed | not_planned | duplicate | ...
-    duplicate_of: int | None   # original issue, if known
     url: str
 
 
@@ -40,7 +38,6 @@ class Classification:
 
 @dataclass
 class Completeness:
-    uses_template: bool
     missing_required: list[str]
     missing_optional: list[str]
     too_short: list[str]       # free-text fields filled with a placeholder (< MIN_TEXT_CHARS)

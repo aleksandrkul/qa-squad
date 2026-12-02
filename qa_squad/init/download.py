@@ -73,10 +73,8 @@ def to_issue(raw: dict[str, Any], aliases: dict[str, str]) -> Issue:
         body=raw.get("body") or "",                          # GitHub returns null for empty bodies
         labels=[aliases.get(l["name"], l["name"]) for l in raw.get("labels") or []],
         created_at=raw["created_at"],
-        closed_at=raw.get("closed_at"),
         state=raw["state"],
         state_reason=raw.get("state_reason"),
-        duplicate_of=None,
         url=raw["html_url"],
     )
 

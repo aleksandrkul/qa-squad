@@ -8,11 +8,8 @@ dependencies = [
     "pyyaml",
     "python-dotenv",
     "rank-bm25",
-    "scikit-learn",
     "qdrant-client>=1.20.0",
 ]
-[project.optional-dependencies]
-dev = ["pytest"]
 [project.scripts]
 qa-squad = "qa_squad.cli:main"
 [build-system]

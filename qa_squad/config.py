@@ -51,10 +51,6 @@ class Config:
     def area_names(self) -> list[str]:
         return [label.name for label in self.area_labels]
 
-    def severity_level(self, name: str) -> int:
-        """Position in bug_severity (low → high). Raises ValueError for unknown names."""
-        return self.severity_names.index(name)
-
 
 def require_env(name: str) -> str:
     value = os.environ.get(name, "").strip()

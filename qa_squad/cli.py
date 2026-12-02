@@ -26,16 +26,6 @@ def main() -> None:
     p_triage.add_argument("--from-file", action="store_true")
     p_triage.add_argument("--json", action="store_true")
 
-    p_eval = sub.add_parser("eval")
-    eval_sub = p_eval.add_subparsers(dest="target", required=True)
-    e_cls = eval_sub.add_parser("classifier")
-    e_cls.add_argument("--mode", choices=["full", "baseline", "tfidf"], default="full")
-    e_cls.add_argument("--limit", type=int)
-    e_search = eval_sub.add_parser("search")
-    e_search.add_argument("--retriever", choices=["bm25", "vector", "hybrid"], default="hybrid")
-    e_search.add_argument("--limit", type=int)
-    e_judge = eval_sub.add_parser("judge")
-    e_judge.add_argument("--limit", type=int)
 
     args = parser.parse_args()
     logging.basicConfig(
@@ -66,4 +56,3 @@ def main() -> None:
             parser.exit(2, f"triage error: {e}\n")
         print(to_json(card) if args.json else render(card))
         return
-    parser.exit(1, f"{args.command}: not implemented\n")

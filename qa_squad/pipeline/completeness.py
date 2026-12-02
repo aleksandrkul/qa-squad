@@ -23,7 +23,6 @@ def check(
         too_short = [FREE_TEXT_BODY] if is_empty(issue.body) or is_too_short(issue.body) else []
 
     return Completeness(
-        uses_template=bool(sections),
         missing_required=[f for f in required if is_empty(sections.get(f))] if sections else [],
         missing_optional=[f for f in optional if is_empty(sections.get(f))],
         too_short=too_short,

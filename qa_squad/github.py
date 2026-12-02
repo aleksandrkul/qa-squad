@@ -1,4 +1,4 @@
-"""Read-only GitHub client: REST (pagination, rate limits, retries) + read-only GraphQL."""
+"""Read-only GitHub REST client: pagination, rate limits, retries."""
 from __future__ import annotations
 
 import base64
@@ -40,17 +40,10 @@ class GitHubClient:
             "X-GitHub-Api-Version": "2022-11-28",
         })
 
-    def _request(
-        self,
-        url: str,
-        params: dict[str, Any] | None = None,
-        *,
-        method: str = "GET",
-        json: dict[str, Any] | None = None,
-    ) -> requests.Response:
+    def _request(self, url: str, params: dict[str, Any] | None = None) -> requests.Response:
         for attempt in range(MAX_RETRIES + 1):
             try:
-                resp = self.session.request(method, url, params=params, json=json, timeout=TIMEOUT)
+                resp = self.session.get(url, params=params, timeout=TIMEOUT)
             except (requests.ConnectionError, requests.Timeout) as e:
                 if attempt == MAX_RETRIES:
                     raise
@@ -115,27 +108,3 @@ class GitHubClient:
         if data.get("encoding") != "base64":
             raise RuntimeError(f"Unexpected encoding for {path}: {data.get('encoding')!r}")
         return base64.b64decode(data["content"]).decode("utf-8")
-
-    def search_issues(self, q: str) -> list[dict[str, Any]]:
-        url: str | None = f"{API_URL}/search/issues"
-        params: dict[str, Any] | None = {"q": q, "per_page": 100}
-        items: list[dict[str, Any]] = []
-        while url:
-            resp = self._request(url, params)
-            data = resp.json()
-            if data.get("incomplete_results"):
-                log.warning("GitHub search returned incomplete results for %r", q)
-            items.extend(data["items"])
-            url = resp.links.get("next", {}).get("url")
-            params = None                            # the "next" URL already has the query
-        return items
-
-    def get_comments(self, number: int) -> list[dict[str, Any]]:
-        return list(self.paginate(f"/repos/{self.repo}/issues/{number}/comments"))
-
-    def graphql(self, query: str) -> dict[str, Any]:
-        """Read-only GraphQL query; returns the `data` object."""
-        payload = self._request(f"{API_URL}/graphql", method="POST", json={"query": query}).json()
-        if payload.get("errors"):                    # GraphQL reports errors with HTTP 200
-            raise RuntimeError(f"GraphQL error: {payload['errors'][0].get('message')}")
-        return payload["data"]
