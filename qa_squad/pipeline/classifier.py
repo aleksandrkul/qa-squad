@@ -1,4 +1,4 @@
-"""LLM: area + impact labels with reasons (mode `full`)."""
+"""LLM: impact (+ area labels when the config has them), with reasons (mode `full`)."""
 from __future__ import annotations
 
 import json
@@ -31,7 +31,7 @@ def classify(
 
 
 def parse_classification(data: dict[str, Any], config: Config) -> Classification:
-    """Keep only labels allowed by the config; valid = at least one area and one impact."""
+    """Keep only labels allowed by the config; valid = an impact, plus at least one area if areas are configured."""
     raw_areas = data.get("areas")
     if isinstance(raw_areas, str):
         raw_areas = [raw_areas]
@@ -42,17 +42,20 @@ def parse_classification(data: dict[str, Any], config: Config) -> Classification
         impact=impact,
         area_reason=str(data.get("area_reason") or ""),
         impact_reason=str(data.get("impact_reason") or ""),
-        valid=bool(areas) and impact is not None,
+        valid=impact is not None and (bool(areas) or not config.area_names),
     )
 
 
 def build_user_message(issue: Issue, normalized: NormalizedIssue | None, config: Config) -> str:
     """Label definitions (standard severity + area descriptions), extracted facts and the issue.
     No few-shot examples from the team's history: they would teach its labelling habits."""
-    parts = [
-        "Allowed areas (choose one or more):\n" + _label_lines(config.area_labels),
-        "Allowed impact levels with severity definitions, from low to high (choose exactly one):\n" + _label_lines(config.impact_labels),
-    ]
+    parts = []
+    if config.area_labels:
+        parts.append("Allowed areas (choose one or more):\n" + _label_lines(config.area_labels))
+    else:
+        parts.append("No area labels are used: return \"areas\": [] and an empty area_reason.")
+    parts.append("Allowed impact levels with severity definitions, from low to high (choose exactly one):\n"
+                 + _label_lines(config.impact_labels))
     if normalized is not None:
         facts = {k: v for k, v in asdict(normalized).items() if k != "number" and v not in (None, [])}
         parts.append("Extracted facts:\n" + json.dumps(facts, ensure_ascii=False))

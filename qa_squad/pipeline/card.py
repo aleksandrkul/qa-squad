@@ -33,11 +33,14 @@ def render(card: Card) -> str:
     lines += _row("Missing:", _missing(card.completeness))
 
     cls = card.classification
-    if cls is None or not cls.valid:
-        lines += _row("Area:", UNAVAILABLE) + _row("Impact:", UNAVAILABLE)
-    else:
+    if cls is not None and cls.areas:                 # area labels configured and chosen
         lines += _row("Area:", ", ".join(cls.areas), cls.area_reason)
-        lines += _row("Impact:", cls.impact or UNAVAILABLE, cls.impact_reason)
+    elif card.feature:                                # no area labels: the feature in plain words
+        lines += _row("Feature:", card.feature)
+    if cls is not None and cls.impact:
+        lines += _row("Impact:", cls.impact, cls.impact_reason)
+    else:
+        lines += _row("Impact:", UNAVAILABLE)
 
     if card.reply_draft:
         lines += ["", "Reply draft:", *textwrap.wrap(card.reply_draft, WIDTH, initial_indent="  ", subsequent_indent="  ")]

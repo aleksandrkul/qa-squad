@@ -77,8 +77,10 @@ def _required_str(section: dict[str, Any], key: str, path: str) -> str:
     return str(value).strip()
 
 
-def _labels(raw: dict[str, Any], key: str) -> list[LabelDef]:
+def _labels(raw: dict[str, Any], key: str, required: bool = True) -> list[LabelDef]:
     items = raw.get(key)
+    if not required and not items:
+        return []
     if not isinstance(items, list) or not items:
         raise ValueError(f"{key} must be a non-empty list")
     labels: list[LabelDef] = []
@@ -133,7 +135,7 @@ def _parse(raw: dict[str, Any], config_path: Path) -> Config:
         bug_type=bug_type,
         since=since,
         impact_labels=_labels(raw, "impact_labels"),
-        area_labels=_labels(raw, "area_labels"),
+        area_labels=_labels(raw, "area_labels", required=False),     # optional: no labels → the card shows the feature
         label_aliases={str(k): str(v) for k, v in aliases.items()},
         template_file=template_file,
         extra_important_fields=[str(f) for f in template.get("extra_important_fields") or []],

@@ -56,6 +56,7 @@ def triage(number: int, config: Config, from_file: bool = False) -> Card:
         issue=issue,
         completeness=completeness,
         classification=classification,
+        feature=normalized.feature if normalized else None,
         duplicate=duplicate,
         candidates=candidates or [],
         reply_draft=reply_draft(completeness) if completeness else "",

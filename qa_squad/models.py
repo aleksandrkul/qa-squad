@@ -70,6 +70,7 @@ class Card:
     issue: Issue
     completeness: Completeness | None        # None → step failed, shown as "unavailable"
     classification: Classification | None
+    feature: str | None                      # affected feature in plain words (normalizer); shown when no area labels
     duplicate: DuplicateVerdict | None       # None → search or judge failed, shown as "unavailable"
     candidates: list[Candidate]              # top-k from search ([] if it failed): duplicate's title, full list in --json
     reply_draft: str
