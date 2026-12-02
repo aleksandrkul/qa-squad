@@ -30,7 +30,7 @@ class Config:
     bug_label: str | None              # bugs = issues with this label
     bug_type: str | None               # and/or this GitHub Issue Type; both set → union, both None → all issues
     since: str
-    impact_labels: list[LabelDef]
+    bug_severity: list[LabelDef]
     area_labels: list[LabelDef]
     label_aliases: dict[str, str]
     template_file: str | None          # inside .github/ISSUE_TEMPLATE/; None → repo has no issue form
@@ -44,16 +44,16 @@ class Config:
         return Models(main=require_env("OPENAI_MODEL"), embeddings=require_env("OPENAI_EMBEDDINGS_MODEL"))
 
     @property
-    def impact_names(self) -> list[str]:
-        return [label.name for label in self.impact_labels]
+    def severity_names(self) -> list[str]:
+        return [label.name for label in self.bug_severity]
 
     @property
     def area_names(self) -> list[str]:
         return [label.name for label in self.area_labels]
 
-    def impact_level(self, name: str) -> int:
-        """Position in impact_labels (low → high). Raises ValueError for unknown names."""
-        return self.impact_names.index(name)
+    def severity_level(self, name: str) -> int:
+        """Position in bug_severity (low → high). Raises ValueError for unknown names."""
+        return self.severity_names.index(name)
 
 
 def require_env(name: str) -> str:
@@ -134,7 +134,7 @@ def _parse(raw: dict[str, Any], config_path: Path) -> Config:
         bug_label=bug_label,
         bug_type=bug_type,
         since=since,
-        impact_labels=_labels(raw, "impact_labels"),
+        bug_severity=_labels(raw, "bug_severity"),
         area_labels=_labels(raw, "area_labels", required=False),     # optional: no labels → the card shows the feature
         label_aliases={str(k): str(v) for k, v in aliases.items()},
         template_file=template_file,

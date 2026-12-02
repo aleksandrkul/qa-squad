@@ -110,9 +110,6 @@ class GitHubClient:
                 continue
             yield item
 
-    def get_labels(self) -> list[dict[str, Any]]:
-        return list(self.paginate(f"/repos/{self.repo}/labels"))
-
     def get_file(self, path: str) -> str:
         data = self._request(f"{API_URL}/repos/{self.repo}/contents/{path}").json()
         if data.get("encoding") != "base64":

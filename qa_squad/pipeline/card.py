@@ -37,10 +37,10 @@ def render(card: Card) -> str:
         lines += _row("Area:", ", ".join(cls.areas), cls.area_reason)
     elif card.feature:                                # no area labels: the feature in plain words
         lines += _row("Feature:", card.feature)
-    if cls is not None and cls.impact:
-        lines += _row("Impact:", cls.impact, cls.impact_reason)
+    if cls is not None and cls.severity:
+        lines += _row("Severity:", cls.severity, cls.severity_reason)
     else:
-        lines += _row("Impact:", UNAVAILABLE)
+        lines += _row("Severity:", UNAVAILABLE)
 
     if card.reply_draft:
         lines += ["", "Reply draft:", *textwrap.wrap(card.reply_draft, WIDTH, initial_indent="  ", subsequent_indent="  ")]

@@ -1,25 +1,22 @@
-repo: excalidraw/excalidraw
+repo: immich-app/immich
 
 data:
-  bug_filter:                              # which issues count as bugs; omit → all issues
-    label: Bug                             #   by label
-    type: Bug                              #   and/or by GitHub Issue Type; both → union
+  bug_filter:                              # which issues count as bugs
+    type: Bug                              #   GitHub Issue Type
   since: "2023-01-01"                      # corpus start date
 
 # Severity, ordered low → high (order matters for "within one level").
-# This repo has no severity labels, so the names are ours; descriptions = standard QA severity definitions.
-impact_labels:
-  - name: Low
-    description: "Cosmetic or minor issue: UI glitch, typo, misleading message, inconvenience; functionality works and an easy workaround exists"
-  - name: Medium
-    description: "A feature works incorrectly or partially: wrong results or errors in a non-core path, or a core path with a reasonable workaround; no data loss"
-  - name: High
-    description: "Crash, data loss or corruption, security issue, or a core workflow broken with no workaround"
+bug_severity:
+  - name: Trivial
+    description: "Cosmetic or stylistic issue with minimal or no functional impact (e.g. a slight color mismatch, inconsistent font styling)"
+  - name: Minor
+    description: "Causes minor issues that do not interfere with core functionality (e.g. misaligned text, an incorrect tooltip label)"
+  - name: Major
+    description: "Disrupts key features, though the system remains primarily operational (e.g. a key action fails intermittently, untranslated text in a key screen)"
+  - name: Critical
+    description: "Severely impacts significant functionality or causes serious issues like data loss or a security breach (e.g. a core flow is broken, confidential data is exposed)"
+  - name: Blocker
+    description: "Completely prevents the use or testing of the system (e.g. the app crashes on launch, nobody can log in)"
 
-# Product area labels are optional — not used here: the team rarely sets them, the card shows the
-# affected feature in plain words instead.
-
-label_aliases: {}
-
-# No issue form in this repo: no required fields, doc_text uses the whole body.
-template: {}
+template:
+  file: bug_report.yaml                     # .github/ISSUE_TEMPLATE/ in the repo

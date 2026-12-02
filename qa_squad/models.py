@@ -32,9 +32,9 @@ class NormalizedIssue:
 @dataclass
 class Classification:
     areas: list[str]           # subset of area_labels
-    impact: str | None         # one of impact_labels
+    severity: str | None         # one of bug_severity
     area_reason: str
-    impact_reason: str
+    severity_reason: str
     valid: bool                # False if the model's answer failed validation
 
 

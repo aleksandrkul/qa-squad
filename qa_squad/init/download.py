@@ -25,10 +25,9 @@ ISSUES_FILE = "issues.json"
 def download(config: Config, gh: GitHubClient) -> None:
     out = config.data_dir
     out.mkdir(parents=True, exist_ok=True)
-    labels = save_labels(gh, out)
     save_template(gh, config, out)
     issues = save_issues(gh, config, out)
-    check_configured_labels(issues, labels, config)
+    check_configured_labels(issues, config)
 
 
 def write_json(path: Path, data: Any) -> None:
@@ -36,13 +35,6 @@ def write_json(path: Path, data: Any) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     os.replace(tmp, path)
-
-
-def save_labels(gh: GitHubClient, out: Path) -> list[dict[str, str]]:
-    labels = [{"name": l["name"], "description": l.get("description") or ""} for l in gh.get_labels()]
-    write_json(out / "labels.json", labels)
-    log.info("labels: %d", len(labels))
-    return labels
 
 
 def save_template(gh: GitHubClient, config: Config, out: Path) -> list[TemplateField]:
@@ -128,31 +120,25 @@ def save_issues(gh: GitHubClient, config: Config, out: Path) -> list[Issue]:
     return issues
 
 
-def check_configured_labels(issues: list[Issue], repo_labels: list[dict[str, str]], config: Config) -> None:
-    """Counts of the configured labels + warnings about labels missing in the repo, broken aliases, no impact history."""
+def check_configured_labels(issues: list[Issue], config: Config) -> None:
+    """Counts of the configured labels over the downloaded bugs; a label on no bug is a typo or unused."""
     counts = Counter(label for issue in issues for label in issue.labels)
     print(f"\nConfigured labels ({len(issues)} issues):")
-    for kind, names in (("impact", config.impact_names), ("area", config.area_names)):
+    for kind, names in (("severity", config.severity_names), ("area", config.area_names)):
         if not names:
-            print(f"  {kind:6}  not configured — the card shows the affected feature in plain words")
+            print(f"  {kind:8}  not configured — the card shows the affected feature in plain words")
             continue
-        print(f"  {kind:6}  " + " · ".join(f"{name} {counts[name]}" for name in names))
+        print(f"  {kind:8}  " + " · ".join(f"{name} {counts[name]}" for name in names))
 
-    existing = {l["name"] for l in repo_labels}
-    warnings: list[str] = []
-    for name in config.area_names:
-        if name not in existing:
-            warnings.append(f"area label {name!r} does not exist in the repo — typo?")
-    missing_impact = [name for name in config.impact_names if name not in existing]
-    if missing_impact == config.impact_names:
-        # A repo without a severity scale is normal: the standard definitions in the config are used.
-        print("  impact labels are not used in this repo — severity comes from the definitions in the config")
+    warnings = [f"area label {name!r} is on no bug — typo, or unused by the team?"
+                for name in config.area_names if not counts[name]]
+    used_severity = [name for name in config.severity_names if counts[name]]
+    if not used_severity:
+        # A repo without a severity scale on its bugs is normal: the definitions in the config are used.
+        print("  severity labels are not used on bugs here — severity comes from the definitions in the config;"
+              " classifier evaluation will be unavailable")
     else:
-        warnings += [f"impact label {name!r} does not exist in the repo — typo?" for name in missing_impact]
-    for old, new in config.label_aliases.items():
-        if new not in existing:
-            warnings.append(f"alias {old!r} → {new!r}: {new!r} does not exist in the repo")
-    if issues and not any(counts[name] for name in config.impact_names):
-        warnings.append("no issues with impact labels — classifier evaluation will be unavailable")
+        warnings += [f"severity label {name!r} is on no bug — typo?"
+                     for name in config.severity_names if not counts[name]]
     for w in warnings:
         print(f"⚠ {w}")
