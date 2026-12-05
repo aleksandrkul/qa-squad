@@ -109,7 +109,13 @@ def _usage_line(usage: dict) -> str:
     seconds = sum(u["seconds"] for u in calls)
     cached = sum(u["cached"] for u in calls)
     note = f", {cached} cached" if cached else ""
-    return f"{len(calls)} LLM calls{note} · {tokens:,} tokens · {seconds:.1f}s"
+    costs = {step: u["cost"] for step, u in usage.items() if u and u.get("cost") is not None}
+    price = f" · ${sum(costs.values()):.4f}" if costs else ""
+    line = f"{len(calls)} LLM calls{note} · {tokens:,} tokens{price} · {seconds:.1f}s"
+    if not costs:
+        return line
+    steps = " · ".join(f"{step} ${cost:.4f}" for step, cost in costs.items())
+    return f"{line}\n{steps}"
 
 
 def _join(items: list[str]) -> str:
