@@ -32,6 +32,7 @@ def normalize(issue: Issue, llm: LLMClient, config: Config) -> tuple[NormalizedI
 def parse_normalized(issue: Issue, data: dict[str, Any]) -> NormalizedIssue:
     """Validate the model's JSON; anything malformed becomes None / False."""
     keywords = data.get("keywords")
+    placeholders = data.get("placeholder_fields")
     return NormalizedIssue(
         number=issue.number,
         summary=_opt_str(data.get("summary")) or issue.title,
@@ -42,6 +43,8 @@ def parse_normalized(issue: Issue, data: dict[str, Any]) -> NormalizedIssue:
         has_repro_steps=data.get("has_repro_steps") is True or str(data.get("has_repro_steps")).lower() == "true",
         keywords=[str(k).strip().lower() for k in keywords if str(k).strip()][:MAX_KEYWORDS]
         if isinstance(keywords, list) else [],
+        placeholder_fields=[str(f).strip() for f in placeholders if str(f).strip()]
+        if isinstance(placeholders, list) else [],
     )
 
 

@@ -10,5 +10,6 @@ Return a JSON object with exactly these keys:
 - "environment": runtime details that matter (OS, browser, database, deployment, language runtime), short, or null
 - "has_repro_steps": true only if the report contains concrete steps someone else could follow to reproduce the bug, otherwise false
 - "keywords": 3 to 8 short technical keywords, lowercase
+- "placeholder_fields": names of the report's "### " sections whose answer gives no real information — the reporter says they do not know or have nothing to write, or points elsewhere without content ("unknown", "no idea", "idk", "same as above", "see title"). A short but real answer (a version number, "Chrome", "Docker") is not a placeholder. Copy section names exactly as written. [] if there are none.
 
 Use null when the report does not say. Do not guess. Write in English even if the report is in another language.

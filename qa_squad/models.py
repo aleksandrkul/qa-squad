@@ -25,6 +25,7 @@ class NormalizedIssue:
     environment: str | None    # OS, browser, database, deployment — whatever the report gives
     has_repro_steps: bool
     keywords: list[str]
+    placeholder_fields: list[str]  # form sections answered with "unknown", "no idea", …
 
 
 @dataclass
@@ -42,6 +43,7 @@ class Completeness:
     missing_optional: list[str]
     too_short: list[str]       # free-text fields filled with a placeholder (< MIN_TEXT_CHARS)
     unclear_repro: bool        # no concrete repro steps (NormalizedIssue) and not already too_short
+    no_answer: list[str]       # required / important fields answered with a placeholder (NormalizedIssue)
 
 
 @dataclass

@@ -15,6 +15,7 @@ from qa_squad.prompts import load_prompt
 log = logging.getLogger(__name__)
 
 MAX_BODY_CHARS = 2000        # normalized fields carry the essentials; the raw start adds context
+NOT_FACTS = {"number", "placeholder_fields"}   # NormalizedIssue fields that say nothing about the bug itself
 
 
 def classify(
@@ -57,7 +58,7 @@ def build_user_message(issue: Issue, normalized: NormalizedIssue | None, config:
     parts.append("Allowed severity levels with definitions, from low to high (choose exactly one):\n"
                  + _label_lines(config.bug_severity))
     if normalized is not None:
-        facts = {k: v for k, v in asdict(normalized).items() if k != "number" and v not in (None, [])}
+        facts = {k: v for k, v in asdict(normalized).items() if k not in NOT_FACTS and v not in (None, [])}
         parts.append("Extracted facts:\n" + json.dumps(facts, ensure_ascii=False))
     parts.append(render_issue(issue, MAX_BODY_CHARS))
     return "\n\n".join(parts)
