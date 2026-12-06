@@ -18,6 +18,7 @@ FREE_TEXT_TYPES = {"textarea"}
 SECTION_RE = re.compile(r"^###\s+(.+?)\s*$", re.MULTILINE)
 CODE_BLOCK_RE = re.compile(r"```.*?(```|$)", re.DOTALL)     # fenced blocks: logs, stack traces (unclosed → to the end)
 HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)       # hidden template hints
+VERSION_LABEL_RE = re.compile(r"\bversion\b", re.IGNORECASE)
 
 
 @dataclass
@@ -75,6 +76,16 @@ def is_too_short(value: str | None) -> bool:
     """Filled, but too short to describe anything ("1", "n/a", "test"). Apply to free-text fields only:
     short answers are normal in input fields ("sqlite", "v11.1.0")."""
     return not is_empty(value) and len(value.strip()) < MIN_TEXT_CHARS
+
+
+def is_version_field(label: str) -> bool:
+    """A form field that asks for a version ("Version of Server", "App version")."""
+    return VERSION_LABEL_RE.search(label) is not None
+
+
+def has_number(value: str | None) -> bool:
+    """A version answer must contain a number: "latest", "none", "stable" do not say which version."""
+    return value is not None and any(ch.isdigit() for ch in value)
 
 
 def description(body: str, fields: list[TemplateField], max_chars: int) -> str:

@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 from qa_squad.config import Config
-from qa_squad.issue_form import FREE_TEXT_TYPES, TemplateField, is_empty, is_too_short, split_sections
+from qa_squad.issue_form import (
+    FREE_TEXT_TYPES, TemplateField, has_number, is_empty, is_too_short, is_version_field, split_sections,
+)
 from qa_squad.models import Completeness, Issue, NormalizedIssue
 
 FREE_TEXT_BODY = "description"   # name used when a report without form sections is too short
@@ -25,14 +27,17 @@ def check(
         # Free-text reports (no form sections) are not asked for every form field — only for a real description.
         too_short = [FREE_TEXT_BODY] if is_empty(issue.body) or is_too_short(issue.body) else []
 
-    # The model points at answers like "unknown" / "no idea"; the code keeps only real, answered fields we ask for.
-    # Dropdowns and checkboxes are skipped: their options come from the form itself.
+    # Answered fields we ask for, but with no real answer. Versions are checked by code (a version needs a number);
+    # other fields by the model ("unknown", "no idea"). Dropdowns and checkboxes are skipped: the form sets their options.
     claimed = set(normalized.placeholder_fields) if normalized else set()
-    no_answer = [
-        f.label for f in fields
-        if f.type in PLACEHOLDER_TYPES and (f.label in required or f.label in optional)
-        and f.label in claimed and not is_empty(sections.get(f.label)) and f.label not in too_short
-    ]
+    no_answer = []
+    for f in fields:
+        value = sections.get(f.label)
+        if f.type not in PLACEHOLDER_TYPES or (f.label not in required and f.label not in optional) \
+                or is_empty(value) or f.label in too_short:
+            continue
+        if not has_number(value) if is_version_field(f.label) else f.label in claimed:
+            no_answer.append(f.label)
 
     return Completeness(
         missing_required=[f for f in required if is_empty(sections.get(f))] if sections else [],
