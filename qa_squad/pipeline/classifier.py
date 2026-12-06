@@ -15,7 +15,7 @@ from qa_squad.prompts import load_prompt
 log = logging.getLogger(__name__)
 
 MAX_BODY_CHARS = 2000        # normalized fields carry the essentials; the raw start adds context
-NOT_FACTS = {"number", "placeholder_fields"}   # NormalizedIssue fields that say nothing about the bug itself
+NOT_FACTS = {"number", "placeholder_fields", "not_applicable_fields"}   # NormalizedIssue fields that say nothing about the bug itself
 
 
 def classify(

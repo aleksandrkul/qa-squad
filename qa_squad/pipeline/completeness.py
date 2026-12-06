@@ -13,9 +13,11 @@ def check(
     issue: Issue, fields: list[TemplateField], config: Config, normalized: NormalizedIssue | None
 ) -> Completeness:
     sections = split_sections(issue.body)
-    required = [f.label for f in fields if f.required]
-    optional = [f for f in config.extra_important_fields if f not in required]
-    free_text = [f.label for f in fields if f.type in FREE_TEXT_TYPES]
+    # Fields the model says do not concern this bug are not asked for, however they were answered.
+    skip = set(normalized.not_applicable_fields) if normalized else set()
+    required = [f.label for f in fields if f.required and f.label not in skip]
+    optional = [f for f in config.extra_important_fields if f not in required and f not in skip]
+    free_text = [f.label for f in fields if f.type in FREE_TEXT_TYPES and f.label not in skip]
 
     if sections:
         too_short = [f for f in free_text if is_too_short(sections.get(f))]
@@ -28,7 +30,7 @@ def check(
     claimed = set(normalized.placeholder_fields) if normalized else set()
     no_answer = [
         f.label for f in fields
-        if f.type in PLACEHOLDER_TYPES and (f.required or f.label in optional)
+        if f.type in PLACEHOLDER_TYPES and (f.label in required or f.label in optional)
         and f.label in claimed and not is_empty(sections.get(f.label)) and f.label not in too_short
     ]
 

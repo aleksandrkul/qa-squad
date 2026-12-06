@@ -26,6 +26,7 @@ class NormalizedIssue:
     has_repro_steps: bool
     keywords: list[str]
     placeholder_fields: list[str]  # form sections answered with "unknown", "no idea", …
+    not_applicable_fields: list[str]  # form sections that do not concern this bug (e.g. mobile version for a web bug)
 
 
 @dataclass
@@ -84,3 +85,4 @@ class Usage:
     completion_tokens: int
     seconds: float
     cached: bool               # True → served from disk cache
+    cost: float | None         # USD reported by the proxy; 0 when cached, None when the proxy does not report it
