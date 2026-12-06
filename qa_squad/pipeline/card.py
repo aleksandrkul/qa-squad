@@ -74,7 +74,22 @@ def _duplicate(card: Card) -> list[str]:
     rows += textwrap.wrap(title, WIDTH, initial_indent=INDENT, subsequent_indent=INDENT)
     rows.append(INDENT + _issue_url(card.issue, n))                  # never wrapped: must stay clickable
     rows += textwrap.wrap(verdict.reason, WIDTH, initial_indent=INDENT, subsequent_indent=INDENT)
+    if original and original.state:
+        rows += textwrap.wrap("→ " + _next_step(original), WIDTH, initial_indent=INDENT, subsequent_indent=INDENT + "  ")
     return rows
+
+
+def _next_step(c: Candidate) -> str:
+    """What the original's state means for this report: link it, check the version, or the team already declined."""
+    if c.state != "closed":
+        return f"Already reported in #{c.number}, still open — link this report to it."
+    if c.state_reason == "completed":
+        return f"Already reported in #{c.number}, fixed — check the reporter's version, or it is a regression."
+    if c.state_reason == "not_planned":
+        return f"Already reported in #{c.number}, closed as not planned."
+    if c.state_reason == "duplicate":
+        return f"Already reported in #{c.number}, itself closed as a duplicate — follow its link to the original."
+    return f"Already reported in #{c.number}, closed."
 
 
 def _state(c: Candidate) -> str:
