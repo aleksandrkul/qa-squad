@@ -20,6 +20,7 @@ log = logging.getLogger(__name__)
 
 MAX_RETRIES = 5           # SDK retries 429 / 5xx / connection errors with backoff
 EMBED_BATCH = 100
+COST_HEADER = "x-litellm-response-cost"   # USD per call, set by a LiteLLM proxy; absent elsewhere → cost unknown
 JSON_INSTRUCTION = "Respond with a single JSON object and nothing else."
 
 SECRET_PATTERNS = [
@@ -44,6 +45,14 @@ def mask_secrets(text: str) -> tuple[str, int]:
         text, n = pattern.subn("[REDACTED]", text)
         total += n
     return text, total
+
+
+def response_cost(headers: Any) -> float | None:
+    """Cost the proxy charged for one call, or None if it does not report it."""
+    try:
+        return float(headers[COST_HEADER]) if COST_HEADER in headers else None
+    except ValueError:
+        return None
 
 
 def extract_json(text: str) -> dict[str, Any] | None:
@@ -104,22 +113,26 @@ class LLMClient:
 
         key = [model, system, user]
         if (hit := self.cache.get("chat", key)) is not None:
-            usage = Usage(model, hit["prompt_tokens"], hit["completion_tokens"], 0.0, cached=True)
+            usage = Usage(model, hit["prompt_tokens"], hit["completion_tokens"], 0.0, cached=True, cost=0.0)
             return ChatResult(hit["data"], hit["raw"], usage)
 
         messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
         prompt_tokens = completion_tokens = 0
+        cost: float | None = None
         raw = ""
         data: dict[str, Any] | None = None
         start = time.perf_counter()
         try:
             for attempt in (1, 2):                      # one retry on unparsable JSON
-                resp = self.client.chat.completions.create(
+                http = self.client.chat.completions.with_raw_response.create(
                     model=model,
                     temperature=0,
                     response_format={"type": "json_object"},
                     messages=messages,
                 )
+                resp = http.parse()
+                if (call_cost := response_cost(http.headers)) is not None:
+                    cost = (cost or 0.0) + call_cost
                 raw = resp.choices[0].message.content or ""
                 if resp.usage:
                     prompt_tokens += resp.usage.prompt_tokens
@@ -138,7 +151,7 @@ class LLMClient:
 
         if data is None:
             data = {"_error": "json_parse"}
-        usage = Usage(model, prompt_tokens, completion_tokens, time.perf_counter() - start, cached=False)
+        usage = Usage(model, prompt_tokens, completion_tokens, time.perf_counter() - start, cached=False, cost=cost)
         if "_error" not in data:
             self.cache.put("chat", key, {"data": data, "raw": raw,
                                          "prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens})
@@ -160,15 +173,19 @@ class LLMClient:
         vectors: list[list[float] | None] = [self.cache.get("embed", [model, t]) for t in prepared]
         missing = [i for i, v in enumerate(vectors) if v is None]
         tokens = 0
+        cost: float | None = 0.0 if not missing else None
         start = time.perf_counter()
         for b in range(0, len(missing), EMBED_BATCH):
             idx = missing[b:b + EMBED_BATCH]
-            resp = self.client.embeddings.create(model=model, input=[prepared[i] for i in idx])
+            http = self.client.embeddings.with_raw_response.create(model=model, input=[prepared[i] for i in idx])
+            resp = http.parse()
+            if (call_cost := response_cost(http.headers)) is not None:
+                cost = (cost or 0.0) + call_cost
             tokens += resp.usage.prompt_tokens if resp.usage else 0
             for i, item in zip(idx, sorted(resp.data, key=lambda d: d.index)):
                 vectors[i] = item.embedding
                 self.cache.put("embed", [model, prepared[i]], item.embedding)
 
-        usage = Usage(model, tokens, 0, time.perf_counter() - start, cached=not missing)
+        usage = Usage(model, tokens, 0, time.perf_counter() - start, cached=not missing, cost=cost)
         log.debug("embed %s: %d texts, %d from cache, %d tokens", model, len(texts), len(texts) - len(missing), tokens)
         return vectors, usage  # type: ignore[return-value]  # all filled above
