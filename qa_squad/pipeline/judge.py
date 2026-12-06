@@ -29,7 +29,7 @@ def judge(
     """None verdict = the check failed ("unavailable"); DuplicateVerdict(None, …) = checked, no duplicate."""
     if not candidates:
         return DuplicateVerdict(None, "no similar older issues"), None
-    result = llm.chat(config.models.main, load_prompt("judge"), build_user_message(issue, normalized, candidates, fields))
+    result = llm.chat(config.models.judge, load_prompt("judge"), build_user_message(issue, normalized, candidates, fields))
     if "_error" in result.data:
         log.warning("judge #%d failed: %s", issue.number, result.data["_error"])
         return None, result.usage

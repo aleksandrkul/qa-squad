@@ -20,8 +20,15 @@ class LabelDef:
 
 @dataclass(frozen=True)
 class Models:
-    main: str
     embeddings: str
+    normalize: str           # one chat model per LLM step: cheap extraction steps, a stronger model for the judge
+    classify: str
+    judge: str
+
+    @property
+    def chat(self) -> list[str]:
+        """Distinct chat models in use."""
+        return list(dict.fromkeys([self.normalize, self.classify, self.judge]))
 
 
 @dataclass(frozen=True)
@@ -41,7 +48,12 @@ class Config:
     @property
     def models(self) -> Models:
         """Read from the environment on use, so commands that need no LLM work without these variables."""
-        return Models(main=require_env("OPENAI_MODEL"), embeddings=require_env("OPENAI_EMBEDDINGS_MODEL"))
+        return Models(
+            embeddings=require_env("OPENAI_EMBEDDINGS_MODEL"),
+            normalize=require_env("OPENAI_MODEL_NORMALIZE"),
+            classify=require_env("OPENAI_MODEL_CLASSIFY"),
+            judge=require_env("OPENAI_MODEL_JUDGE"),
+        )
 
     @property
     def severity_names(self) -> list[str]:

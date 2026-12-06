@@ -22,7 +22,7 @@ def render_issue(issue: Issue, max_body: int = MAX_BODY_CHARS) -> str:
 
 
 def normalize(issue: Issue, llm: LLMClient, config: Config) -> tuple[NormalizedIssue | None, Usage]:
-    result = llm.chat(config.models.main, load_prompt("normalize"), render_issue(issue))
+    result = llm.chat(config.models.normalize, load_prompt("normalize"), render_issue(issue))
     if "_error" in result.data:
         log.warning("normalize #%d failed: %s", issue.number, result.data["_error"])
         return None, result.usage

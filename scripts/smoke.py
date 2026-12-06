@@ -40,7 +40,7 @@ def main() -> int:
 
     def models() -> str:
         ids = {m.id for m in llm.client.models.list()}
-        wanted = [config.models.main, config.models.embeddings]
+        wanted = [*config.models.chat, config.models.embeddings]
         missing = [m for m in wanted if m not in ids]
         if missing:
             raise RuntimeError(f"not on the proxy: {missing}")
@@ -80,7 +80,8 @@ def main() -> int:
 
     if llm is not None:
         check("proxy models", models)
-        check(f"chat {config.models.main}", chat(config.models.main))
+        for model in config.models.chat:
+            check(f"chat {model}", chat(model))
         check("embeddings", embed)
     check("github", github)
     check("qdrant", qdrant)

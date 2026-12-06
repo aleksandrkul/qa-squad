@@ -22,7 +22,7 @@ def classify(
     issue: Issue, normalized: NormalizedIssue | None, llm: LLMClient, config: Config
 ) -> tuple[Classification, Usage]:
     user = build_user_message(issue, normalized, config)
-    result = llm.chat(config.models.main, load_prompt("classify"), user)
+    result = llm.chat(config.models.classify, load_prompt("classify"), user)
     if "_error" in result.data:
         log.warning("classify #%d failed: %s", issue.number, result.data["_error"])
     classification = parse_classification(result.data, config)
