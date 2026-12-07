@@ -1,4 +1,4 @@
-repo: immich-app/immich
+repo: zed-industries/zed
 
 data:
   bug_filter:                              # which issues count as bugs
@@ -17,6 +17,3 @@ bug_severity:
     description: "Severely impacts significant functionality or causes serious issues like data loss or a security breach (e.g. a core flow is broken, confidential data is exposed)"
   - name: Blocker
     description: "Completely prevents the use or testing of the system (e.g. the app crashes on launch, nobody can log in)"
-
-template:
-  file: bug_report.yaml                     # .github/ISSUE_TEMPLATE/ in the repo
