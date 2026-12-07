@@ -14,12 +14,16 @@ PLACEHOLDER_TYPES = {"textarea", "input"}   # fields the reporter types in, wher
 def check(
     issue: Issue, fields: list[TemplateField], config: Config, normalized: NormalizedIssue | None
 ) -> Completeness:
-    sections = split_sections(issue.body)
+    # Only the form's own headings count: a report written without this form (another form, or none) is free text.
+    sections = split_sections(issue.body, [f.label for f in fields])
     # Fields the model says do not concern this bug are not asked for, however they were answered.
     skip = set(normalized.not_applicable_fields) if normalized else set()
     required = [f.label for f in fields if f.required and f.label not in skip]
     optional = [f for f in config.extra_important_fields if f not in required and f not in skip]
-    free_text = [f.label for f in fields if f.type in FREE_TEXT_TYPES and f.label not in skip]
+    # Length is checked only where we ask for an answer: "n/a" in an optional field is a fair answer.
+    # Version fields have their own rule below (a number), so a short real version ("Zed 1.4.4") passes.
+    free_text = [f.label for f in fields if f.type in FREE_TEXT_TYPES and (f.label in required or f.label in optional)
+                 and not is_version_field(f.label)]
 
     if sections:
         too_short = [f for f in free_text if is_too_short(sections.get(f))]

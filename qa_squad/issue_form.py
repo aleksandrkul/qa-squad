@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 import yaml
@@ -54,9 +55,13 @@ def load_template(config: Config) -> list[TemplateField]:
         return []
 
 
-def split_sections(body: str) -> dict[str, str]:
-    """`### Field` headings of an issue-form body → {field: value}."""
+def split_sections(body: str, labels: Iterable[str] | None = None) -> dict[str, str]:
+    """`### Field` headings of an issue-form body → {field: value}. With `labels`, only the form's own headings
+    split the body: a reporter's sub-headings ("### Steps to reproduce") stay inside the field they were written in."""
     matches = list(SECTION_RE.finditer(body or ""))
+    if labels is not None:
+        known = set(labels)
+        matches = [m for m in matches if m.group(1) in known]
     sections: dict[str, str] = {}
     for m, nxt in zip(matches, matches[1:] + [None]):
         end = nxt.start() if nxt else len(body)
