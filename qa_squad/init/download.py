@@ -1,4 +1,4 @@
-"""Export labels, the issue form and the bug corpus of the configured repo into data_dir."""
+"""Download the bug issue form and the bugs of the configured repo into data_dir."""
 from __future__ import annotations
 
 import json

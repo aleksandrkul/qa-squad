@@ -1,4 +1,4 @@
-"""Rules, no LLM: which template fields the reporter left empty or filled with a placeholder."""
+"""Which form fields the reporter left empty, too short or without a real answer."""
 from __future__ import annotations
 
 from qa_squad.config import Config
@@ -14,25 +14,24 @@ PLACEHOLDER_TYPES = {"textarea", "input"}   # fields the reporter types in, wher
 def check(
     issue: Issue, fields: list[TemplateField], config: Config, normalized: NormalizedIssue | None
 ) -> Completeness:
-    # Only the form's own headings count: a report written without this form (another form, or none) is free text.
+    # Only the form's own headings count; a report without them is free text.
     sections = split_sections(issue.body, [f.label for f in fields])
-    # Fields the model says do not concern this bug are not asked for, however they were answered.
+    # Fields that do not concern this bug are never asked for.
     skip = set(normalized.not_applicable_fields) if normalized else set()
     required = [f.label for f in fields if f.required and f.label not in skip]
     optional = [f for f in config.extra_important_fields if f not in required and f not in skip]
-    # Length is checked only where we ask for an answer: "n/a" in an optional field is a fair answer.
-    # Version fields have their own rule below (a number), so a short real version ("Zed 1.4.4") passes.
+    # Length only where we ask for an answer; versions use the number rule below.
     free_text = [f.label for f in fields if f.type in FREE_TEXT_TYPES and (f.label in required or f.label in optional)
                  and not is_version_field(f.label)]
 
     if sections:
         too_short = [f for f in free_text if is_too_short(sections.get(f))]
     else:
-        # Free-text reports (no form sections) are not asked for every form field — only for a real description.
+        # A free-text report is asked only for a real description.
         too_short = [FREE_TEXT_BODY] if is_empty(issue.body) or is_too_short(issue.body) else []
 
-    # Answered fields we ask for, but with no real answer. Versions are checked by code (a version needs a number);
-    # other fields by the model ("unknown", "no idea"). Dropdowns and checkboxes are skipped: the form sets their options.
+    # Answered, but not really: versions without a number (code), "unknown" / "no idea" elsewhere (model).
+    # Dropdowns and checkboxes are skipped: the form sets their options.
     claimed = set(normalized.placeholder_fields) if normalized else set()
     no_answer = []
     for f in fields:
@@ -47,8 +46,7 @@ def check(
         missing_required=[f for f in required if is_empty(sections.get(f))] if sections else [],
         missing_optional=[f for f in optional if is_empty(sections.get(f))],
         too_short=too_short,
-        # Unknown if normalization failed — never flag on missing data.
-        # A too-short report is already asked for more detail, so repro steps are not asked separately.
+        # Not flagged when normalization failed or the report is already too short.
         unclear_repro=normalized is not None and not normalized.has_repro_steps and not too_short,
         no_answer=no_answer,
     )

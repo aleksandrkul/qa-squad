@@ -1,4 +1,4 @@
-"""LLM: severity (+ area labels when the config has them), with reasons (mode `full`)."""
+"""LLM: severity (+ area labels when the config has them), with reasons."""
 from __future__ import annotations
 
 import json

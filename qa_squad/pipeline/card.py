@@ -93,7 +93,7 @@ def next_step(c: Candidate) -> str:
 
 
 def state_label(c: Candidate) -> str:
-    """Open → link the new report to it; closed → the reporter may only need to upgrade (or it regressed)."""
+    """"open", or "closed — <reason>"."""
     if c.state != "closed":
         return c.state
     return f"closed — {c.state_reason.replace('_', ' ')}" if c.state_reason else "closed"

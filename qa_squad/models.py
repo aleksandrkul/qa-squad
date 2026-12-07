@@ -42,7 +42,7 @@ class Classification:
 class Completeness:
     missing_required: list[str]
     missing_optional: list[str]
-    too_short: list[str]       # free-text fields filled with a placeholder (< MIN_TEXT_CHARS)
+    too_short: list[str]       # asked-for free-text fields shorter than MIN_TEXT_CHARS
     unclear_repro: bool        # no concrete repro steps (NormalizedIssue) and not already too_short
     no_answer: list[str]       # required / important fields answered with a placeholder (NormalizedIssue)
 
@@ -61,8 +61,8 @@ class Candidate:
 @dataclass
 class DuplicateVerdict:
     duplicate_of: int | None   # one of the candidate numbers, or None
-    reason: str                # card shows it only for a found duplicate; kept in --json / logs
-    comparison: dict = field(default_factory=dict)  # judge's action / symptom comparison, for --json and logs
+    reason: str
+    comparison: dict = field(default_factory=dict)  # judge's action / symptom comparison
 
 
 @dataclass
@@ -70,11 +70,11 @@ class Card:
     issue: Issue
     completeness: Completeness | None        # None → step failed, shown as "unavailable"
     classification: Classification | None
-    feature: str | None                      # affected feature in plain words (normalizer); shown when no area labels
+    feature: str | None                      # affected feature in plain words; shown when no area labels
     duplicate: DuplicateVerdict | None       # None → search or judge failed, shown as "unavailable"
-    candidates: list[Candidate]              # top-k from search ([] if it failed): duplicate's title, full list in --json
+    candidates: list[Candidate]              # top-k from search, [] if it failed
     reply_draft: str
-    usage: dict                # step → tokens and seconds
+    usage: dict                # step → tokens, seconds, cost
 
 
 @dataclass

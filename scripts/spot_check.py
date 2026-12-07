@@ -1,4 +1,4 @@
-"""Manual spot check (phase 3): triage the N newest team-labelled bugs and compare with the team's labels.
+"""Manual spot check: triage the N newest team-labelled bugs and compare with the team's labels.
 
 Not a metric — a quick look at whether the classifier is sane. Run: uv run python scripts/spot_check.py [N]
 """
