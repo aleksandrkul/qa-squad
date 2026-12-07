@@ -103,6 +103,11 @@ class GitHubClient:
                 continue
             yield item
 
+    def list_dir(self, path: str) -> list[str]:
+        """File names in a repo folder (404 if the folder does not exist)."""
+        items = self._request(f"{API_URL}/repos/{self.repo}/contents/{path}").json()
+        return [i["name"] for i in items if i.get("type") == "file"] if isinstance(items, list) else []
+
     def get_file(self, path: str) -> str:
         data = self._request(f"{API_URL}/repos/{self.repo}/contents/{path}").json()
         if data.get("encoding") != "base64":

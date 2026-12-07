@@ -19,6 +19,7 @@ from qa_squad.models import Issue
 log = logging.getLogger(__name__)
 
 ISSUES_FILE = "issues.json"
+TEMPLATE_DIR = ".github/ISSUE_TEMPLATE"
 
 
 def download(config: Config, gh: GitHubClient) -> None:
@@ -36,34 +37,90 @@ def write_json(path: Path, data: Any) -> None:
 
 
 def save_template(gh: GitHubClient, config: Config, out: Path) -> list[TemplateField]:
-    """Download and parse the issue form. A missing or non-form template is a warning, not an error."""
+    """Download and parse the bug issue form: the one named in the config, else the one found in the repo.
+    No form is a warning, not an error — completeness then checks only the description."""
     (out / TEMPLATE_FILE).unlink(missing_ok=True)       # never keep a previous repo's / run's template
-    name = config.template_file
-    if not name:
-        log.warning("template.file not set — no required fields; doc_text will use the whole body")
+    found = _configured_form(gh, config) or _detect_form(gh, config)
+    if found is None:
+        log.warning("no bug issue form — no required fields; doc_text will use the whole body")
         return []
-    if not name.endswith((".yml", ".yaml")):
-        log.warning("template %s is not an issue form (.yml) — fields cannot be parsed", name)
-        return []
-    try:
-        text = gh.get_file(f".github/ISSUE_TEMPLATE/{name}")
-    except requests.HTTPError as e:
-        if e.response is not None and e.response.status_code == 404:
-            log.warning("template %s not found in the repo — continuing without it", name)
-            return []
-        raise
-    try:
-        fields = parse_template(text)
-    except yaml.YAMLError as e:
-        log.warning("template %s is not valid YAML (%s) — continuing without fields", name, e)
-        return []
+    name, text, fields, how = found
     (out / TEMPLATE_FILE).write_text(text, encoding="utf-8")
-    if not fields:
-        log.warning("template %s has no form fields", name)
-    print(f"Template fields ({name}):")
+    print(f"Template fields ({name}, {how}):")
     for f in fields:
         print(f"  {'required' if f.required else 'optional':8}  {f.type:10}  {f.label}")
     return fields
+
+
+def _configured_form(gh: GitHubClient, config: Config) -> tuple[str, str, list[TemplateField], str] | None:
+    name = config.template_file
+    if not name:
+        return None
+    if not name.endswith((".yml", ".yaml")):
+        log.warning("template %s is not an issue form (.yml) — looking for one in the repo", name)
+        return None
+    try:
+        text = gh.get_file(f"{TEMPLATE_DIR}/{name}")
+        fields = parse_template(text)
+    except requests.HTTPError as e:
+        if e.response is not None and e.response.status_code == 404:
+            log.warning("template %s not found in the repo — looking for the bug form automatically", name)
+            return None
+        raise
+    except yaml.YAMLError as e:
+        log.warning("template %s is not valid YAML (%s) — looking for one in the repo", name, e)
+        return None
+    if not fields:
+        log.warning("template %s has no form fields — looking for one in the repo", name)
+        return None
+    return name, text, fields, "from config"
+
+
+def _detect_form(gh: GitHubClient, config: Config) -> tuple[str, str, list[TemplateField], str] | None:
+    """The repo's bug form: highest score wins; a tie is not guessed — a wrong form would demand foreign fields."""
+    try:
+        names = gh.list_dir(TEMPLATE_DIR)
+    except requests.HTTPError as e:
+        if e.response is not None and e.response.status_code == 404:
+            return None
+        raise
+    scored = []
+    for name in sorted(names):
+        if not name.endswith((".yml", ".yaml")) or name.rsplit(".", 1)[0] == "config":
+            continue
+        text = gh.get_file(f"{TEMPLATE_DIR}/{name}")
+        try:
+            data = yaml.safe_load(text)
+            fields = parse_template(text)
+        except yaml.YAMLError:
+            continue
+        if isinstance(data, dict) and fields and (score := _bug_form_score(name, data, config)):
+            scored.append((score, name, text, fields))
+    if not scored:
+        return None
+    scored.sort(key=lambda x: -x[0])
+    best = [x for x in scored if x[0] == scored[0][0]]
+    if len(best) > 1:
+        log.warning("several issue forms look like the bug form (%s) — set template.file in qa-squad.yaml",
+                    ", ".join(x[1] for x in best))
+        return None
+    _, name, text, fields = best[0]
+    return name, text, fields, "auto-detected"
+
+
+def _bug_form_score(name: str, form: dict[str, Any], config: Config) -> int:
+    """Same issue type as the bug filter (strong) · a bug label (medium) · "bug" in the file or form name (weak)."""
+    score = 0
+    if config.bug_type and str(form.get("type") or "").lower() == config.bug_type.lower():
+        score += 4
+    labels = form.get("labels") or []
+    labels = [l.strip().lower() for l in (labels.split(",") if isinstance(labels, str) else labels) if isinstance(l, str)]
+    wanted = config.bug_label.lower() if config.bug_label else "bug"
+    if any(wanted in l for l in labels):
+        score += 2
+    if "bug" in f"{name} {form.get('name') or ''}".lower():
+        score += 1
+    return score
 
 
 def to_issue(raw: dict[str, Any], aliases: dict[str, str]) -> Issue:
