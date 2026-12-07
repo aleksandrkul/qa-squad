@@ -26,6 +26,9 @@ def main() -> None:
     p_triage.add_argument("--from-file", action="store_true")
     p_triage.add_argument("--json", action="store_true")
 
+    p_serve = sub.add_parser("serve", help="local web UI")
+    p_serve.add_argument("--port", type=int, default=8000)
+
 
     args = parser.parse_args()
     logging.basicConfig(
@@ -56,3 +59,10 @@ def main() -> None:
             parser.exit(2, f"triage error: {e}\n")
         print(to_json(card) if args.json else render(card))
         return
+    if args.command == "serve":
+        import uvicorn
+
+        from qa_squad.web.app import create_app
+
+        print(f"QA Squad UI: http://127.0.0.1:{args.port}  (Ctrl+C to stop)")
+        uvicorn.run(create_app(config), host="127.0.0.1", port=args.port, log_level="warning")   # local only

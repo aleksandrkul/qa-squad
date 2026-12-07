@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<form hx-post="/triage" hx-target="#card" hx-indicator="#loading" role="search">
+  <input name="issue" type="text" inputmode="numeric" placeholder="Issue number, e.g. 26781" autofocus required>
+  <button type="submit">Triage</button>
+</form>
+<p id="loading" class="htmx-indicator muted" aria-busy="true">Triaging… search, extraction, severity and the duplicate check take a few seconds.</p>
+
+<section id="card"></section>
+
+{% if recent %}
+<details {% if not recent %}open{% endif %}>
+  <summary>Newest open bugs ({{ corpus_size }} bugs indexed)</summary>
+  <table class="recent">
+    <tbody>
+    {% for i in recent %}
+      <tr>
+        <td><button class="outline" hx-post="/triage" hx-vals='{"issue": "{{ i.number }}"}' hx-target="#card" hx-indicator="#loading">#{{ i.number }}</button></td>
+        <td>{{ i.title }}</td>
+        <td class="muted">{{ i.created_at[:10] }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</details>
+{% else %}
+<p class="muted">No downloaded bugs — run <code>qa-squad init</code>. Any issue number still works: it is fetched from GitHub.</p>
+{% endif %}
+{% endblock %}

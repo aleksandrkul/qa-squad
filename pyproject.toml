@@ -9,6 +9,10 @@ dependencies = [
     "python-dotenv",
     "rank-bm25",
     "qdrant-client>=1.20.0",
+    "fastapi>=0.165.2",
+    "uvicorn>=0.55.0",
+    "jinja2>=3.1.6",
+    "python-multipart>=0.0.34",
 ]
 [project.scripts]
 qa-squad = "qa_squad.cli:main"
@@ -19,3 +23,4 @@ build-backend = "setuptools.build_meta"
 include = ["qa_squad*"]
 [tool.setuptools.package-data]
 "qa_squad.prompts" = ["*.txt"]
+"qa_squad.web" = ["templates/*.html"]

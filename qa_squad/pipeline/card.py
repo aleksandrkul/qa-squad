@@ -69,17 +69,17 @@ def _duplicate(card: Card) -> list[str]:
     n = verdict.duplicate_of
     original = next((c for c in card.candidates if c.number == n), None)
     title = original.title if original else ""
-    state = f"  ({_state(original)})" if original and original.state else ""
+    state = f"  ({state_label(original)})" if original and original.state else ""
     rows = [f"{'Duplicate:':<12}likely duplicate of #{n}{state}"]
     rows += textwrap.wrap(title, WIDTH, initial_indent=INDENT, subsequent_indent=INDENT)
-    rows.append(INDENT + _issue_url(card.issue, n))                  # never wrapped: must stay clickable
+    rows.append(INDENT + issue_url(card.issue, n))                  # never wrapped: must stay clickable
     rows += textwrap.wrap(verdict.reason, WIDTH, initial_indent=INDENT, subsequent_indent=INDENT)
     if original and original.state:
-        rows += textwrap.wrap("→ " + _next_step(original), WIDTH, initial_indent=INDENT, subsequent_indent=INDENT + "  ")
+        rows += textwrap.wrap("→ " + next_step(original), WIDTH, initial_indent=INDENT, subsequent_indent=INDENT + "  ")
     return rows
 
 
-def _next_step(c: Candidate) -> str:
+def next_step(c: Candidate) -> str:
     """What the original's state means for this report: link it, check the version, or the team already declined."""
     if c.state != "closed":
         return f"Already reported in #{c.number}, still open — link this report to it."
@@ -92,30 +92,33 @@ def _next_step(c: Candidate) -> str:
     return f"Already reported in #{c.number}, closed."
 
 
-def _state(c: Candidate) -> str:
+def state_label(c: Candidate) -> str:
     """Open → link the new report to it; closed → the reporter may only need to upgrade (or it regressed)."""
     if c.state != "closed":
         return c.state
     return f"closed — {c.state_reason.replace('_', ' ')}" if c.state_reason else "closed"
 
 
-def _issue_url(issue: Issue, number: int) -> str:
+def issue_url(issue: Issue, number: int) -> str:
     """Link to another issue of the same repo, built from this issue's own URL (no repo name needed)."""
     return f"{issue.url.rsplit('/', 1)[0]}/{number}"
 
 
-def _missing(c: Completeness | None) -> str:
-    if c is None:
-        return UNAVAILABLE
-    parts = (
+def missing_items(c: Completeness) -> list[str]:
+    """What to ask the reporter for, one item per gap (the card line and the web page show the same list)."""
+    items = (
         [f"{f} (too short)" for f in c.too_short]
         + [f"{f} (required)" for f in c.missing_required]
         + [f"{f} (optional)" for f in c.missing_optional]
         + [f"{f} (no real answer)" for f in c.no_answer]
     )
     if c.unclear_repro:
-        parts.append("clear steps to reproduce")
-    return ", ".join(parts) or "nothing"
+        items.append("clear steps to reproduce")
+    return items
+
+
+def _missing(c: Completeness | None) -> str:
+    return UNAVAILABLE if c is None else ", ".join(missing_items(c)) or "nothing"
 
 
 def _usage_line(usage: dict) -> str:

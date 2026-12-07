@@ -1,0 +1,87 @@
+{% if error %}
+<p class="error">{{ error }}</p>
+{% else %}
+{% set c = card %}
+<article>
+  <header>
+    <strong>#{{ c.issue.number }}</strong> {{ c.issue.title }}<br>
+    <a href="{{ c.issue.url }}" target="_blank" rel="noopener" class="muted">{{ c.issue.url }}</a>
+    · <a href="/issue/{{ c.issue.number }}" class="muted">direct link</a>
+  </header>
+
+  <div class="row">
+    <div class="label">Duplicate</div>
+    <div>
+      {% if c.duplicate %}
+        likely duplicate of <a href="{{ c.duplicate.url }}" target="_blank" rel="noopener"><strong>#{{ c.duplicate.number }}</strong></a>
+        {% if c.duplicate.state %}<span class="badge {{ c.duplicate.state_kind }}">{{ c.duplicate.state }}</span>{% endif %}
+        <div>{{ c.duplicate.title }}</div>
+        <div class="muted">{{ c.duplicate.reason }}</div>
+        {% if c.duplicate.next_step %}<div class="next">→ {{ c.duplicate.next_step }}</div>{% endif %}
+      {% elif c.duplicate_checked %}
+        <span class="none">none found</span>
+      {% else %}
+        <span class="none">unavailable</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="label">Missing</div>
+    <div>
+      {% if c.missing is none %}<span class="none">unavailable</span>
+      {% elif not c.missing %}<span class="none">nothing</span>
+      {% else %}<ul style="margin:0">{% for m in c.missing %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+  </div>
+
+  {% if c.area %}
+  <div class="row"><div class="label">Area</div><div>{{ c.area }}<div class="muted">{{ c.area_reason }}</div></div></div>
+  {% elif c.feature %}
+  <div class="row"><div class="label">Feature</div><div>{{ c.feature }}</div></div>
+  {% endif %}
+
+  <div class="row">
+    <div class="label">Severity</div>
+    <div>
+      {% if c.severity %}
+        {% set lvl = ((c.severity_level * 4) / ((c.severity_levels - 1) if c.severity_levels > 1 else 1)) | round | int %}
+        <span class="badge sev-{{ lvl }}">{{ c.severity }}</span>
+        <div class="muted">{{ c.severity_reason }}</div>
+      {% else %}<span class="none">unavailable</span>{% endif %}
+    </div>
+  </div>
+
+  {% if c.reply_draft %}
+  <div class="row">
+    <div class="label">Reply draft</div>
+    <div>
+      <div class="reply" id="reply-{{ c.issue.number }}">{{ c.reply_draft }}</div>
+      <button class="secondary outline" style="margin-top:.4rem;padding:.2rem .7rem;font-size:.8rem"
+              onclick="navigator.clipboard.writeText(document.getElementById('reply-{{ c.issue.number }}').innerText); this.innerText='Copied';">Copy</button>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if c.candidates %}
+  <details style="margin-top:1rem">
+    <summary>Similar older issues</summary>
+    <ul class="similar">
+    {% for cand in c.candidates[:5] %}
+      <li class="{{ 'picked' if cand.picked }}"><a href="{{ cand.url }}" target="_blank" rel="noopener">#{{ cand.number }}</a>
+        {{ cand.title }} {% if cand.state %}<span class="muted">· {{ cand.state }}</span>{% endif %}</li>
+    {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+
+  <footer class="usage muted">
+    <p class="decide">🧑‍⚖️ Suggestions only — <span>you decide</span> what to label, ask or close.</p>
+    {{ c.usage | length }} steps{% if c.cached %} ({{ c.cached }} from cache){% endif %} · {{ "{:,}".format(c.total_tokens) }} tokens · {{ "%.1f" | format(c.total_seconds) }}s
+    {% if c.total_cost is not none %} · <strong>${{ "%.4f" | format(c.total_cost) }}</strong>
+      ({% for step, u in c.usage.items() %}{{ step }} ${{ "%.4f" | format(u.cost or 0) }}{{ ", " if not loop.last }}{% endfor %})
+    {% endif %}
+    {% if c.cached == c.usage | length %}<br>Triaged before — every answer came from the cache, so this repeat cost nothing.{% endif %}
+  </footer>
+</article>
+{% endif %}
