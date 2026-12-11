@@ -24,3 +24,6 @@ include = ["qa_squad*"]
 [tool.setuptools.package-data]
 "qa_squad.prompts" = ["*.txt"]
 "qa_squad.web" = ["templates/*.html"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/smoke.py" = ["BLE001"]   # a smoke check reports any failure

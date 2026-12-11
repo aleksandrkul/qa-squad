@@ -74,7 +74,7 @@ def require_env(name: str) -> str:
 def _section(raw: dict[str, Any], key: str) -> dict[str, Any]:
     value = raw.get(key) or {}
     if not isinstance(value, dict):
-        raise ValueError(f"{key} must be a mapping")
+        raise TypeError(f"{key} must be a mapping")
     return value
 
 
@@ -97,7 +97,7 @@ def _labels(raw: dict[str, Any], key: str, required: bool = True) -> list[LabelD
         if isinstance(item, str):
             item = {"name": item}
         if not isinstance(item, dict):
-            raise ValueError(f"{key}[{i}] must be a mapping with 'name'")
+            raise TypeError(f"{key}[{i}] must be a mapping with 'name'")
         name = str(item.get("name") or "").strip()
         if not name:
             raise ValueError(f"{key}[{i}].name is empty")
@@ -126,7 +126,7 @@ def _parse(raw: dict[str, Any], config_path: Path) -> Config:
 
     aliases = raw.get("label_aliases") or {}
     if not isinstance(aliases, dict):
-        raise ValueError("label_aliases must be a mapping old → new")
+        raise TypeError("label_aliases must be a mapping old → new")
 
     bug_filter = _section(data, "bug_filter")
     unknown = set(bug_filter) - {"label", "type"}
@@ -159,5 +159,5 @@ def load_config(path: Path | str | None = None) -> Config:
     load_dotenv(config_path.parent / ".env")
     raw = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
     if not isinstance(raw, dict):
-        raise ValueError(f"{config_path}: top level must be a mapping")
+        raise TypeError(f"{config_path}: top level must be a mapping")
     return _parse(raw, config_path)

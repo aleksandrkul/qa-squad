@@ -9,7 +9,15 @@ from qdrant_client.models import FieldCondition, Filter, HasIdCondition, Range
 from rank_bm25 import BM25Okapi
 
 from qa_squad.config import Config
-from qa_squad.index import BM25_FILE, bm25_text, check_index, connect_qdrant, doc_text, to_ts, tokenize
+from qa_squad.index import (
+    BM25_FILE,
+    bm25_text,
+    check_index,
+    connect_qdrant,
+    doc_text,
+    to_ts,
+    tokenize,
+)
 from qa_squad.issue_form import TemplateField
 from qa_squad.llm import LLMClient
 from qa_squad.models import Candidate, Issue, Usage

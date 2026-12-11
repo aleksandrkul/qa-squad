@@ -40,7 +40,7 @@ def main() -> None:
             logging.getLogger(name).setLevel(logging.WARNING)
     try:
         config = load_config()
-    except (FileNotFoundError, ValueError) as e:
+    except (FileNotFoundError, ValueError, TypeError) as e:
         parser.exit(2, f"config error: {e}\n")
 
     if args.command == "init":

@@ -5,6 +5,7 @@ import re
 from datetime import datetime
 
 from qdrant_client import QdrantClient
+from qdrant_client.http.exceptions import ApiException
 
 from qa_squad.config import Config, require_env
 from qa_squad.issue_form import TemplateField, description
@@ -24,7 +25,7 @@ def connect_qdrant() -> QdrantClient:
     client = QdrantClient(url=url, timeout=TIMEOUT)
     try:
         client.get_collections()
-    except Exception as e:
+    except ApiException as e:
         raise RuntimeError(f"Qdrant is not reachable at {url} — run 'docker compose up -d' ({type(e).__name__})") from None
     return client
 
@@ -46,7 +47,7 @@ def bm25_text(issue: Issue) -> str:
 
 def to_ts(created_at: str) -> int:
     """ISO 8601 "…Z" → unix seconds (Qdrant range filters need numbers)."""
-    return int(datetime.fromisoformat(created_at.replace("Z", "+00:00")).timestamp())
+    return int(datetime.fromisoformat(created_at).timestamp())
 
 
 def collection_name(config: Config) -> str:

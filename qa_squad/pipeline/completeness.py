@@ -3,7 +3,13 @@ from __future__ import annotations
 
 from qa_squad.config import Config
 from qa_squad.issue_form import (
-    FREE_TEXT_TYPES, TemplateField, has_number, is_empty, is_too_short, is_version_field, split_sections,
+    FREE_TEXT_TYPES,
+    TemplateField,
+    has_number,
+    is_empty,
+    is_too_short,
+    is_version_field,
+    split_sections,
 )
 from qa_squad.models import Completeness, Issue, NormalizedIssue
 

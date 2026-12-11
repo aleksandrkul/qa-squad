@@ -6,13 +6,26 @@ import os
 import pickle
 
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, PayloadSchemaType, PointIdsList, PointStruct, VectorParams
+from qdrant_client.models import (
+    Distance,
+    PayloadSchemaType,
+    PointIdsList,
+    PointStruct,
+    VectorParams,
+)
 from rank_bm25 import BM25Okapi
 
 from qa_squad.config import Config
 from qa_squad.index import (
-    BM25_FILE, COLLECTION_PREFIX, SNIPPET_CHARS,
-    bm25_text, collection_name, connect_qdrant, doc_text, to_ts, tokenize,
+    BM25_FILE,
+    COLLECTION_PREFIX,
+    SNIPPET_CHARS,
+    bm25_text,
+    collection_name,
+    connect_qdrant,
+    doc_text,
+    to_ts,
+    tokenize,
 )
 from qa_squad.issue_form import TemplateField, description, load_template
 from qa_squad.llm import LLMClient
