@@ -92,8 +92,6 @@ def _card_view(card: Card, config: Config) -> dict[str, Any]:
         "duplicate": duplicate,
         "duplicate_checked": d is not None,
         "missing": missing_items(card.completeness) if card.completeness else None,
-        "area": ", ".join(cls.areas) if cls and cls.areas else "",
-        "area_reason": cls.area_reason if cls and cls.areas else "",
         "feature": card.feature,
         "severity": cls.severity if cls else None,
         "severity_reason": cls.severity_reason if cls else "",

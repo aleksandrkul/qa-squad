@@ -33,9 +33,7 @@ def render(card: Card) -> str:
     lines += _row("Missing:", _missing(card.completeness))
 
     cls = card.classification
-    if cls is not None and cls.areas:                 # area labels configured and chosen
-        lines += _row("Area:", ", ".join(cls.areas), cls.area_reason)
-    elif card.feature:                                # no area labels: the feature in plain words
+    if card.feature:
         lines += _row("Feature:", card.feature)
     if cls is not None and cls.severity:
         lines += _row("Severity:", cls.severity, cls.severity_reason)

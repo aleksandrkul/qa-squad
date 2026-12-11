@@ -1,4 +1,4 @@
-"""LLM: severity (+ area labels when the config has them), with reasons."""
+"""LLM: severity on the configured scale, with a reason."""
 from __future__ import annotations
 
 import json
@@ -32,29 +32,19 @@ def classify(
 
 
 def parse_classification(data: dict[str, Any], config: Config) -> Classification:
-    """Keep only labels allowed by the config; valid = a severity, plus at least one area if areas are configured."""
-    raw_areas = data.get("areas")
-    if isinstance(raw_areas, str):
-        raw_areas = [raw_areas]
-    areas = list(dict.fromkeys(a for a in raw_areas or [] if a in config.area_names))
+    """The severity must be one of the configured levels."""
     severity = data.get("severity") if data.get("severity") in config.severity_names else None
     return Classification(
-        areas=areas,
         severity=severity,
-        area_reason=str(data.get("area_reason") or ""),
         severity_reason=str(data.get("severity_reason") or ""),
-        valid=severity is not None and (bool(areas) or not config.area_names),
+        valid=severity is not None,
     )
 
 
 def build_user_message(issue: Issue, normalized: NormalizedIssue | None, config: Config) -> str:
-    """Label definitions (standard severity + area descriptions), extracted facts and the issue.
+    """Severity definitions, extracted facts and the issue.
     No few-shot examples from the team's history: they would teach its labelling habits."""
     parts = []
-    if config.area_labels:
-        parts.append("Allowed areas (choose one or more):\n" + _label_lines(config.area_labels))
-    else:
-        parts.append("No area labels are used: return \"areas\": [] and an empty area_reason.")
     parts.append("Allowed severity levels with definitions, from low to high (choose exactly one):\n"
                  + _label_lines(config.bug_severity))
     if normalized is not None:

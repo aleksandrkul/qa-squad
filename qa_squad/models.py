@@ -31,9 +31,7 @@ class NormalizedIssue:
 
 @dataclass
 class Classification:
-    areas: list[str]           # subset of area_labels
     severity: str | None         # one of bug_severity
-    area_reason: str
     severity_reason: str
     valid: bool                # False if the model's answer failed validation
 
@@ -70,7 +68,7 @@ class Card:
     issue: Issue
     completeness: Completeness | None        # None → step failed, shown as "unavailable"
     classification: Classification | None
-    feature: str | None                      # affected feature in plain words; shown when no area labels
+    feature: str | None                      # affected feature in plain words
     duplicate: DuplicateVerdict | None       # None → search or judge failed, shown as "unavailable"
     candidates: list[Candidate]              # top-k from search, [] if it failed
     reply_draft: str

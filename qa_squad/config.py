@@ -9,7 +9,7 @@ from typing import Any
 import yaml
 from dotenv import load_dotenv
 
-DEFAULT_CONFIG_PATH = Path("qa-squad.yaml")       # bug-tracker info only; tool settings live in .env
+DEFAULT_CONFIG_PATH = Path("qa-squad.yaml")
 
 
 @dataclass(frozen=True)
@@ -27,7 +27,6 @@ class Models:
 
     @property
     def chat(self) -> list[str]:
-        """Distinct chat models in use."""
         return list(dict.fromkeys([self.normalize, self.classify, self.judge]))
 
 
@@ -38,16 +37,14 @@ class Config:
     bug_type: str | None               # and/or this GitHub Issue Type; both set → union, both None → all issues
     since: str
     bug_severity: list[LabelDef]
-    area_labels: list[LabelDef]
     label_aliases: dict[str, str]
-    template_file: str | None          # inside .github/ISSUE_TEMPLATE/; None → repo has no issue form
+    template_file: str | None
     extra_important_fields: list[str]
     config_path: Path
     data_dir: Path
 
     @property
     def models(self) -> Models:
-        """Read from the environment on use, so commands that need no LLM work without these variables."""
         return Models(
             embeddings=require_env("OPENAI_EMBEDDINGS_MODEL"),
             normalize=require_env("OPENAI_MODEL_NORMALIZE"),
@@ -58,10 +55,6 @@ class Config:
     @property
     def severity_names(self) -> list[str]:
         return [label.name for label in self.bug_severity]
-
-    @property
-    def area_names(self) -> list[str]:
-        return [label.name for label in self.area_labels]
 
 
 def require_env(name: str) -> str:
@@ -85,10 +78,8 @@ def _required_str(section: dict[str, Any], key: str, path: str) -> str:
     return str(value).strip()
 
 
-def _labels(raw: dict[str, Any], key: str, required: bool = True) -> list[LabelDef]:
+def _labels(raw: dict[str, Any], key: str) -> list[LabelDef]:
     items = raw.get(key)
-    if not required and not items:
-        return []
     if not isinstance(items, list) or not items:
         raise ValueError(f"{key} must be a non-empty list")
     labels: list[LabelDef] = []
@@ -116,7 +107,6 @@ def _parse(raw: dict[str, Any], config_path: Path) -> Config:
     if repo.count("/") != 1:
         raise ValueError(f"repo must be 'owner/name', got {repo!r}")
 
-    # Unquoted YAML dates (since: 2023-01-01) are parsed as datetime.date.
     since_raw = data.get("since")
     since = since_raw.isoformat() if isinstance(since_raw, date) else _required_str(data, "since", "data.since")
     try:
@@ -143,7 +133,6 @@ def _parse(raw: dict[str, Any], config_path: Path) -> Config:
         bug_type=bug_type,
         since=since,
         bug_severity=_labels(raw, "bug_severity"),
-        area_labels=_labels(raw, "area_labels", required=False),     # optional: no labels → the card shows the feature
         label_aliases={str(k): str(v) for k, v in aliases.items()},
         template_file=template_file,
         extra_important_fields=[str(f) for f in template.get("extra_important_fields") or []],

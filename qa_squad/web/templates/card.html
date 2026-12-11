@@ -35,9 +35,7 @@
     </div>
   </div>
 
-  {% if c.area %}
-  <div class="row"><div class="label">Area</div><div>{{ c.area }}<div class="muted">{{ c.area_reason }}</div></div></div>
-  {% elif c.feature %}
+  {% if c.feature %}
   <div class="row"><div class="label">Feature</div><div>{{ c.feature }}</div></div>
   {% endif %}
 
