@@ -67,7 +67,7 @@ class GitHubClient:
 
     @staticmethod
     def _backoff(attempt: int, reason: str) -> None:
-        delay = 2 ** attempt                     # 1, 2, 4, 8, 16
+        delay = 2 ** attempt
         log.warning("%s — retry in %ss", reason, delay)
         time.sleep(delay)
 

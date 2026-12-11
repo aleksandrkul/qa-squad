@@ -1,4 +1,3 @@
-"""Build the search index from issues.json: Qdrant vectors over doc_text + BM25 over the full text. No chat LLM."""
 from __future__ import annotations
 
 import logging

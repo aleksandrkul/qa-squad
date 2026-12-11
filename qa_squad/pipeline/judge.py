@@ -1,4 +1,4 @@
-"""LLM: is one of the search candidates THE SAME bug as the new issue? (not just a similar symptom)"""
+"""LLM: is one of the search candidates the same bug as the new issue?"""
 from __future__ import annotations
 
 import logging
@@ -37,8 +37,7 @@ def judge(
 
 
 def parse_verdict(data: dict[str, Any], candidates: list[Candidate]) -> DuplicateVerdict:
-    """duplicate_of must be one of the candidates (the model cannot invent one) and be confirmed
-    by same_action + same_symptom."""
+    """The number must be one of the candidates: the model cannot invent one."""
     allowed = {c.number for c in candidates}
     number = _to_number(data.get("duplicate_of"))
     if number is not None and number not in allowed:

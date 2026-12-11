@@ -14,7 +14,7 @@ from qa_squad.issue_form import (
 from qa_squad.models import Completeness, Issue, NormalizedIssue
 
 FREE_TEXT_BODY = "description"   # name used when a report without form sections is too short
-PLACEHOLDER_TYPES = {"textarea", "input"}   # fields the reporter types in, where "unknown" can stand in for an answer
+PLACEHOLDER_TYPES = {"textarea", "input"}   # typed by the reporter; dropdown and checkbox options come from the form
 
 
 def check(
@@ -22,22 +22,18 @@ def check(
 ) -> Completeness:
     # Only the form's own headings count; a report without them is free text.
     sections = split_sections(issue.body, [f.label for f in fields])
-    # Fields that do not concern this bug are never asked for.
     skip = set(normalized.not_applicable_fields) if normalized else set()
     required = [f.label for f in fields if f.required and f.label not in skip]
     optional = [f for f in config.extra_important_fields if f not in required and f not in skip]
-    # Length only where we ask for an answer; versions use the number rule below.
+    # Versions are checked by the number rule below, not by length.
     free_text = [f.label for f in fields if f.type in FREE_TEXT_TYPES and (f.label in required or f.label in optional)
                  and not is_version_field(f.label)]
 
     if sections:
         too_short = [f for f in free_text if is_too_short(sections.get(f))]
     else:
-        # A free-text report is asked only for a real description.
         too_short = [FREE_TEXT_BODY] if is_empty(issue.body) or is_too_short(issue.body) else []
 
-    # Answered, but not really: versions without a number (code), "unknown" / "no idea" elsewhere (model).
-    # Dropdowns and checkboxes are skipped: the form sets their options.
     claimed = set(normalized.placeholder_fields) if normalized else set()
     no_answer = []
     for f in fields:
@@ -52,7 +48,6 @@ def check(
         missing_required=[f for f in required if is_empty(sections.get(f))] if sections else [],
         missing_optional=[f for f in optional if is_empty(sections.get(f))],
         too_short=too_short,
-        # Not flagged when normalization failed or the report is already too short.
         unclear_repro=normalized is not None and not normalized.has_repro_steps and not too_short,
         no_answer=no_answer,
     )

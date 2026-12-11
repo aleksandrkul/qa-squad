@@ -1,4 +1,4 @@
-"""Similar older issues: BM25 (exact words) + Qdrant (meaning), merged with Reciprocal Rank Fusion. One embedding, no chat LLM."""
+"""Similar older issues: BM25 (words) + Qdrant (meaning), merged with Reciprocal Rank Fusion."""
 from __future__ import annotations
 
 import pickle
@@ -23,7 +23,7 @@ from qa_squad.llm import LLMClient
 from qa_squad.models import Candidate, Issue, Usage
 
 TOP_K = 10                   # candidates handed to the judge
-RRF_K = 60                   # standard RRF constant: dampens the weight of top ranks
+RRF_K = 60                   # standard RRF constant
 PER_RETRIEVER = 50           # how deep each retriever looks before fusion
 
 
@@ -40,7 +40,7 @@ def load_index(config: Config) -> SearchIndex:
     path = config.data_dir / BM25_FILE
     if not path.exists():
         raise RuntimeError("search index not built — run 'qa-squad init'")
-    data = pickle.loads(path.read_bytes())          # our own file, written by build_index
+    data = pickle.loads(path.read_bytes())          # safe: our own file, written by build_index
     client = connect_qdrant()
     return SearchIndex(data["bm25"], data["numbers"], data["created_at"], client, check_index(config, client))
 
@@ -64,7 +64,7 @@ def search(
 
 
 def bm25_ranking(issue: Issue, index: SearchIndex, k: int = PER_RETRIEVER) -> list[int]:
-    """Older issues sharing exact words with the full text (logs included); the issue itself excluded."""
+    """Older issues sharing words with the report; the issue itself excluded."""
     query = list(dict.fromkeys(tokenize(bm25_text(issue))))      # unique: a repeated log line must not dominate
     scores = index.bm25.get_scores(query)
     ranked = sorted(range(len(scores)), key=lambda pos: scores[pos], reverse=True)
@@ -77,7 +77,7 @@ def bm25_ranking(issue: Issue, index: SearchIndex, k: int = PER_RETRIEVER) -> li
 def vector_ranking(
     issue: Issue, index: SearchIndex, llm: LLMClient, fields: list[TemplateField], k: int = PER_RETRIEVER
 ) -> tuple[list[int], Usage]:
-    """Older issues closest in meaning to doc_text — the same text function the index was built with."""
+    """Older issues closest in meaning."""
     vectors, usage = llm.embed([doc_text(issue, fields)])
     hits = index.client.query_points(
         index.collection,
@@ -92,8 +92,8 @@ def vector_ranking(
 
 
 def rrf(rankings: dict[str, list[int]], k: int = RRF_K) -> list[tuple[int, float, dict[str, int]]]:
-    """Reciprocal Rank Fusion: score = Σ 1 / (k + rank), rank from 1. Ranks, not raw scores: BM25 and cosine
-    scores live on different scales. Ties → best single rank, then number (deterministic)."""
+    """score = Σ 1 / (k + rank). Ranks, not raw scores: BM25 and cosine scores live on different scales.
+    Ties → best single rank, then number."""
     scores: dict[int, float] = {}
     ranks: dict[int, dict[str, int]] = {}
     for name, ranking in rankings.items():
