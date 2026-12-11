@@ -38,7 +38,6 @@ class Classification:
 @dataclass
 class Completeness:
     missing_required: list[str]
-    missing_optional: list[str]
     too_short: list[str]       # asked-for free-text fields shorter than MIN_TEXT_CHARS
     unclear_repro: bool        # no concrete repro steps, and not already too_short
     no_answer: list[str]       # asked-for fields answered with a placeholder

@@ -13,7 +13,7 @@ DEFAULT_CONFIG_PATH = Path("qa-squad.yaml")
 
 
 @dataclass(frozen=True)
-class LabelDef:
+class SeverityLevel:
     name: str
     description: str = ""
 
@@ -36,9 +36,8 @@ class Config:
     bug_label: str | None              # bugs = issues with this label
     bug_type: str | None               # and/or this GitHub Issue Type; both set → union, both None → all issues
     since: str
-    bug_severity: list[LabelDef]
+    bug_severity: list[SeverityLevel]
     template_file: str | None
-    extra_important_fields: list[str]
     config_path: Path
     data_dir: Path
 
@@ -77,11 +76,12 @@ def _required_str(section: dict[str, Any], key: str, path: str) -> str:
     return str(value).strip()
 
 
-def _labels(raw: dict[str, Any], key: str) -> list[LabelDef]:
+def _severity_levels(raw: dict[str, Any]) -> list[SeverityLevel]:
+    key = "bug_severity"
     items = raw.get(key)
     if not isinstance(items, list) or not items:
         raise ValueError(f"{key} must be a non-empty list")
-    labels: list[LabelDef] = []
+    levels: list[SeverityLevel] = []
     seen: set[str] = set()
     for i, item in enumerate(items):
         if isinstance(item, str):
@@ -94,8 +94,8 @@ def _labels(raw: dict[str, Any], key: str) -> list[LabelDef]:
         if name in seen:
             raise ValueError(f"{key}[{i}].name {name!r} is duplicated")
         seen.add(name)
-        labels.append(LabelDef(name=name, description=str(item.get("description") or "").strip()))
-    return labels
+        levels.append(SeverityLevel(name=name, description=str(item.get("description") or "").strip()))
+    return levels
 
 
 def _parse(raw: dict[str, Any], config_path: Path) -> Config:
@@ -127,9 +127,8 @@ def _parse(raw: dict[str, Any], config_path: Path) -> Config:
         bug_label=bug_label,
         bug_type=bug_type,
         since=since,
-        bug_severity=_labels(raw, "bug_severity"),
+        bug_severity=_severity_levels(raw),
         template_file=template_file,
-        extra_important_fields=[str(f) for f in template.get("extra_important_fields") or []],
         config_path=config_path,
         data_dir=config_path.parent / ".qa-squad",
     )

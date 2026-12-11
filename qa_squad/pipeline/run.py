@@ -39,7 +39,7 @@ def triage(number: int, config: Config, from_file: bool = False) -> Card:
     with ThreadPoolExecutor(max_workers=4) as pool:
         f_search = pool.submit(_safe, "search", _search, issue, llm, fields, config)
         normalized, usage["normalize"] = _with_usage(_safe("normalize", normalize, issue, llm, config))
-        f_complete = pool.submit(_safe, "completeness", check, issue, fields, config, normalized)
+        f_complete = pool.submit(_safe, "completeness", check, issue, fields, normalized)
         f_classify = pool.submit(_safe, "classify", classify, issue, normalized, llm, config)
 
         candidates, usage["search"] = _with_usage(f_search.result())

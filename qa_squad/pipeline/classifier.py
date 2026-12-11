@@ -6,7 +6,7 @@ import logging
 from dataclasses import asdict
 from typing import Any
 
-from qa_squad.config import Config, LabelDef
+from qa_squad.config import Config, SeverityLevel
 from qa_squad.llm import LLMClient
 from qa_squad.models import Classification, Issue, NormalizedIssue, Usage
 from qa_squad.pipeline.normalizer import render_issue
@@ -46,7 +46,7 @@ def build_user_message(issue: Issue, normalized: NormalizedIssue | None, config:
     No few-shot examples from the team's history: they would teach its labelling habits."""
     parts = []
     parts.append("Allowed severity levels with definitions, from low to high (choose exactly one):\n"
-                 + _label_lines(config.bug_severity))
+                 + _level_lines(config.bug_severity))
     if normalized is not None:
         facts = {k: v for k, v in asdict(normalized).items() if k not in NOT_FACTS and v not in (None, [])}
         parts.append("Extracted facts:\n" + json.dumps(facts, ensure_ascii=False))
@@ -54,5 +54,5 @@ def build_user_message(issue: Issue, normalized: NormalizedIssue | None, config:
     return "\n\n".join(parts)
 
 
-def _label_lines(labels: list[LabelDef]) -> str:
-    return "\n".join(f"- {l.name}: {l.description}" if l.description else f"- {l.name}" for l in labels)
+def _level_lines(levels: list[SeverityLevel]) -> str:
+    return "\n".join(f"- {l.name}: {l.description}" if l.description else f"- {l.name}" for l in levels)

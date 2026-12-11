@@ -18,7 +18,7 @@ def reply_draft(c: Completeness) -> str:
     sentences = []
     if c.too_short:
         sentences.append(f"Could you add more detail to: {_join(c.too_short)}?")
-    missing = c.missing_required + c.missing_optional + c.no_answer
+    missing = c.missing_required + c.no_answer
     if missing:
         sentences.append(f"Could you {'also ' if sentences else ''}add the {_join(missing)}?")
     if c.unclear_repro:
@@ -107,7 +107,6 @@ def missing_items(c: Completeness) -> list[str]:
     items = (
         [f"{f} (too short)" for f in c.too_short]
         + [f"{f} (required)" for f in c.missing_required]
-        + [f"{f} (optional)" for f in c.missing_optional]
         + [f"{f} (no real answer)" for f in c.no_answer]
     )
     if c.unclear_repro:
