@@ -8,7 +8,6 @@ class Issue:
     number: int
     title: str
     body: str
-    labels: list[str]          # after aliasing
     created_at: str            # ISO 8601 "Z"; compared as strings
     state: str                 # open | closed
     state_reason: str | None   # completed | not_planned | duplicate | ...
@@ -19,10 +18,10 @@ class Issue:
 class NormalizedIssue:
     number: int
     summary: str               # one sentence, English
-    feature: str | None        # affected feature / component
+    feature: str | None
     error: str | None          # main error message or status code
     version: str | None
-    environment: str | None    # OS, browser, database, deployment — whatever the report gives
+    environment: str | None    # OS, browser, deployment — whatever the report gives
     has_repro_steps: bool
     keywords: list[str]
     placeholder_fields: list[str]  # form sections answered with "unknown", "no idea", …
@@ -33,7 +32,7 @@ class NormalizedIssue:
 class Classification:
     severity: str | None         # one of bug_severity
     severity_reason: str
-    valid: bool                # False if the model's answer failed validation
+    valid: bool
 
 
 @dataclass
@@ -41,8 +40,8 @@ class Completeness:
     missing_required: list[str]
     missing_optional: list[str]
     too_short: list[str]       # asked-for free-text fields shorter than MIN_TEXT_CHARS
-    unclear_repro: bool        # no concrete repro steps (NormalizedIssue) and not already too_short
-    no_answer: list[str]       # required / important fields answered with a placeholder (NormalizedIssue)
+    unclear_repro: bool        # no concrete repro steps, and not already too_short
+    no_answer: list[str]       # asked-for fields answered with a placeholder
 
 
 @dataclass
@@ -83,4 +82,4 @@ class Usage:
     completion_tokens: int
     seconds: float
     cached: bool               # True → served from disk cache
-    cost: float | None         # USD reported by the proxy; 0 when cached, None when the proxy does not report it
+    cost: float | None         # USD from the proxy; 0 if cached, None if not reported

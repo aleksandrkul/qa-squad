@@ -71,7 +71,7 @@ def fetch(number: int, config: Config, from_file: bool) -> Issue:
             if issue.number == number:
                 return issue
         raise LookupError(f"#{number} is not in issues.json — drop --from-file to fetch it from GitHub")
-    return to_issue(GitHubClient(config.repo).get_issue(number), config.label_aliases)
+    return to_issue(GitHubClient(config.repo).get_issue(number))
 
 
 def _search(issue: Issue, llm: LLMClient, fields: list[TemplateField], config: Config) -> tuple[list[Candidate], Usage]:

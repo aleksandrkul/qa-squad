@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-from dataclasses import asdict
+from dataclasses import asdict, fields
 from pathlib import Path
 from typing import Any
 
@@ -123,12 +123,11 @@ def _bug_form_score(name: str, form: dict[str, Any], config: Config) -> int:
     return score
 
 
-def to_issue(raw: dict[str, Any], aliases: dict[str, str]) -> Issue:
+def to_issue(raw: dict[str, Any]) -> Issue:
     return Issue(
         number=raw["number"],
         title=raw.get("title") or "",
         body=raw.get("body") or "",                          # GitHub returns null for empty bodies
-        labels=[aliases.get(l["name"], l["name"]) for l in raw.get("labels") or []],
         created_at=raw["created_at"],
         state=raw["state"],
         state_reason=raw.get("state_reason"),
@@ -150,7 +149,8 @@ def load_issues(config: Config) -> list[Issue]:
     path = config.data_dir / ISSUES_FILE
     if not path.exists():
         raise FileNotFoundError(f"{path} not found — run 'qa-squad init' first")
-    return [Issue(**d) for d in json.loads(path.read_text(encoding="utf-8"))]
+    keys = {f.name for f in fields(Issue)}             # files from older versions may carry extra keys
+    return [Issue(**{k: v for k, v in d.items() if k in keys}) for d in json.loads(path.read_text(encoding="utf-8"))]
 
 
 def save_issues(gh: GitHubClient, config: Config, out: Path) -> list[Issue]:
@@ -160,7 +160,7 @@ def save_issues(gh: GitHubClient, config: Config, out: Path) -> list[Issue]:
         for raw in gh.list_issues(config.since, **kwargs):
             seen += 1
             if raw["number"] not in by_number:
-                by_number[raw["number"]] = to_issue(raw, config.label_aliases)
+                by_number[raw["number"]] = to_issue(raw)
                 new += 1
             if seen % 200 == 0:
                 log.info("%s: downloaded %d issues…", kwargs or "all issues", seen)

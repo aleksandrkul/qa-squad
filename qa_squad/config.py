@@ -37,7 +37,6 @@ class Config:
     bug_type: str | None               # and/or this GitHub Issue Type; both set → union, both None → all issues
     since: str
     bug_severity: list[LabelDef]
-    label_aliases: dict[str, str]
     template_file: str | None
     extra_important_fields: list[str]
     config_path: Path
@@ -114,10 +113,6 @@ def _parse(raw: dict[str, Any], config_path: Path) -> Config:
     except ValueError:
         raise ValueError(f"data.since must be YYYY-MM-DD, got {since!r}") from None
 
-    aliases = raw.get("label_aliases") or {}
-    if not isinstance(aliases, dict):
-        raise TypeError("label_aliases must be a mapping old → new")
-
     bug_filter = _section(data, "bug_filter")
     unknown = set(bug_filter) - {"label", "type"}
     if unknown:
@@ -133,7 +128,6 @@ def _parse(raw: dict[str, Any], config_path: Path) -> Config:
         bug_type=bug_type,
         since=since,
         bug_severity=_labels(raw, "bug_severity"),
-        label_aliases={str(k): str(v) for k, v in aliases.items()},
         template_file=template_file,
         extra_important_fields=[str(f) for f in template.get("extra_important_fields") or []],
         config_path=config_path,
